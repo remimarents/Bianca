@@ -1,0 +1,18 @@
+{
+  "url": "https://biancanoor.no/kafe/",
+  "files": {
+    "assets/prep/bag.webp": "6ff173cebd1ccf9d08e7d24c7c00f5d267dad122132065a658fb523b9b56b94d",
+    "assets/prep/bun.webp": "0b3e40bcfdcf1bae6a085051459e98ee3ab97e2c13938c19198a7ff4558c0d41",
+    "assets/prep/counter.webp": "1e3654960dcdb254e1d7d114cbf52d155cd5aa3b00353087c45c4952efe9470b",
+    "assets/prep/doughnut.webp": "3cbd164f215d02a1ccf8c78ee72f5b138da73c9a6446f88220ff7faecb57dc9a",
+    "assets/prep/glass.webp": "bf7f2c2927a1cc68a1ddd7f7eec72fbc9f67a1a5d22336f03b3f80edf65afab9",
+    "assets/prep/microwave-open.webp": "07f1d99003ba782539c35d27dab34a8b2b27ba88dce7794de25eb68c2630f46a",
+    "assets/prep/microwave-closed.webp": "ffbfc4622880890db3622091b2b973044146fdc82ad774b15723da4fd152191a",
+    "assets/prep/muffin.webp": "ba6519d9361e02939ba03ed5d45358460f7e4aff867c42ddd2f34fb76ec5305e",
+    "assets/prep/pitcher.webp": "430eee73f655fae88e070d2b89423113eee6a8dc9e9fad3a23312b0f6a9228ac",
+    "prep.css": "ee5776e579e281521b789141288a96324e389e94ad39a5c204c172b156e3aeb2",
+    "prep.js": "b77c069f8b85b78a9ed82abc7828b76a43192bc1ec945e1e9e5338aa7929ead4",
+    "game.js": "ae62ad9693624dbda2886af2f27d7d8bc3e699565a273ec605a8c7ab0ab81835",
+    "index.html": "b7f90cc9772020fc62cec6c623fa4dff1e19c07415fd53178b08b993a0b8e7dd"
+  }
+}

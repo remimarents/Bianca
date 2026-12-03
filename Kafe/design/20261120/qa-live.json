@@ -1,0 +1,10 @@
+{
+  "url": "https://biancanoor.no/kafe/",
+  "results": [
+    "320px: live v13, three choices, buy cat/reload, wrong/hint/correct/auto-next, Boost return, images and font loaded, no overflow",
+    "390px: live v13, three choices, buy cat/reload, wrong/hint/correct/auto-next, Boost return, images and font loaded, no overflow",
+    "1440px: live v13, three choices, buy cat/reload, wrong/hint/correct/auto-next, Boost return, images and font loaded, no overflow",
+    "Production frontend: two clients and four-digit room, identical slips using isolated PHP backend; no production room created"
+  ],
+  "errors": []
+}

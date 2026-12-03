@@ -1,0 +1,60 @@
+{
+  "tool": "built-in image_gen",
+  "assets": [
+    {
+      "id": "doughnut",
+      "prompt": "Use case: product-mockup. Asset type: interactive photorealistic cafe game object. Subject: One real ring doughnut with pale pink strawberry icing and a few tiny colorful sugar sprinkles, complete object, slight front elevated three-quarter view. Genuine high-quality product photography, natural appetizing food texture, soft warm daylight from upper left and gentle fill front, matches a pink marble and turquoise cafe. Single object centered, 10% margin all sides, no cropped edges. Genuinely transparent alpha background, no backdrop, no checkerboard, no labels or numbers, no extra objects. Tiny contact shadow only.",
+      "file": "assets/prep/doughnut.webp",
+      "transparent": true
+    },
+    {
+      "id": "muffin",
+      "prompt": "Use case: product-mockup. Asset type: interactive photorealistic cafe game object. Subject: One real golden vanilla muffin in a pale cream pleated paper case, complete object, slight front elevated three-quarter view. Genuine high-quality product photography, natural appetizing food texture, soft warm daylight from upper left and gentle fill front, matches a pink marble and turquoise cafe. Single object centered, 10% margin all sides, no cropped edges. Genuinely transparent alpha background, no backdrop, no checkerboard, no labels or numbers, no extra objects. Tiny contact shadow only.",
+      "file": "assets/prep/muffin.webp",
+      "transparent": true
+    },
+    {
+      "id": "bun",
+      "prompt": "Use case: product-mockup. Asset type: interactive photorealistic cafe game object. Subject: One real golden Scandinavian cinnamon bun on a small simple ivory ceramic plate, complete object, slight front elevated three-quarter view. Genuine high-quality product photography, natural appetizing food texture, soft warm daylight from upper left and gentle fill front, matches a pink marble and turquoise cafe. Single object centered, 10% margin all sides, no cropped edges. Genuinely transparent alpha background, no backdrop, no checkerboard, no labels or numbers, no extra objects. Tiny contact shadow only.",
+      "file": "assets/prep/bun.webp",
+      "transparent": true
+    },
+    {
+      "id": "bag",
+      "prompt": "Use case: product-mockup. Asset type: interactive photorealistic cafe game object. Subject: One plain upright brown kraft paper bakery bag, wide OPEN mouth with folded rim clearly visible from slightly above, no handles, no writing, natural paper creases, empty, entire object. Genuine high-quality product photography, realistic material texture, soft warm daylight from upper left and gentle front fill, matches a pink marble and turquoise cafe. Single object centered, 10% clear margin all sides, no cropped edges. Genuinely transparent alpha background including around and inside handles, no backdrop, no checkerboard, no labels, no numbers, no extra objects. Tiny contact shadow only.",
+      "file": "assets/prep/bag.webp",
+      "transparent": true
+    },
+    {
+      "id": "glass",
+      "prompt": "Use case: product-mockup. Asset type: interactive photorealistic cafe game object. Subject: One empty clear straight-sided tall drinking glass with a thick base, subtle realistic glass edge highlights, perfectly front view with a slight view down into rim, entire object. Genuine high-quality product photography, realistic material texture, soft warm daylight from upper left and gentle front fill, matches a pink marble and turquoise cafe. Single object centered, 10% clear margin all sides, no cropped edges. Genuinely transparent alpha background including around and inside handles, no backdrop, no checkerboard, no labels, no numbers, no extra objects. Tiny contact shadow only.",
+      "file": "assets/prep/glass.webp",
+      "transparent": true
+    },
+    {
+      "id": "pitcher",
+      "prompt": "Use case: product-mockup. Asset type: interactive photorealistic cafe game object. Subject: One clear glass pouring pitcher filled with pink strawberry smoothie, spout facing right, handle left, upright, entire object, realistic glass and creamy pink liquid. Genuine high-quality product photography, realistic material texture, soft warm daylight from upper left and gentle front fill, matches a pink marble and turquoise cafe. Single object centered, 10% clear margin all sides, no cropped edges. Genuinely transparent alpha background including around and inside handles, no backdrop, no checkerboard, no labels, no numbers, no extra objects. Tiny contact shadow only.",
+      "file": "assets/prep/pitcher.webp",
+      "transparent": true
+    },
+    {
+      "id": "microwave-open",
+      "prompt": "Use case: product-mockup. Asset type: interactive realistic cafe game appliance. One small premium pastel turquoise retro countertop microwave, rounded corners, ivory knobs on narrow control panel on RIGHT, no brand, no text, door fully OPEN to the LEFT at 100 degrees showing empty ivory interior and empty circular glass turntable. Straight front camera slightly above counter level, complete appliance including entire open door, centered with 10 percent margin around. Product photograph with authentic metal, glass and enamel, warm daylight upper left. Genuinely transparent alpha background, no floor, no backdrop, no glow, no scene. No food or people.",
+      "file": "assets/prep/microwave-open.webp",
+      "transparent": true
+    },
+    {
+      "id": "microwave-closed",
+      "prompt": "Use case: precise-object-edit. Same microwave for the next animation frame. Close ONLY the left-hinged microwave door. Keep the appliance BODY in exactly the same pixel position, same camera, canvas, scale, material, knobs, colors and warm light. The area at the left previously occupied by the open door becomes transparent. Closed door has the same dark realistic glass mesh window and ivory handle on right edge of door. Empty interior, no food. Preserve genuine alpha transparency outside the appliance, no glow/background, no text, do not recenter or zoom.",
+      "file": "assets/prep/microwave-closed.webp",
+      "transparent": true
+    },
+    {
+      "id": "counter",
+      "prompt": "Use case: photorealistic-natural. Background plate for a cafe preparation minigame, wide landscape composition. Close-up at a beautiful empty warm pink marble cafe counter, counter occupies lower two thirds of frame, eye level slightly above counter. Background upper third: subtle pale turquoise ceramic tile wall and one empty light oak pastry shelf running horizontally across the full frame, shelf at one third from top, realistic warm brass details at outermost edges. Warm soft daylight from upper left. Photographic natural materials and reflections. Large empty usable center, no food, no appliances, no glassware, no bags, no people, no lettering, no labels, no signs. Pink and turquoise cafe palette, gentle depth of field, tabletop and shelf both clear enough to place interactive objects.",
+      "file": "assets/prep/counter.webp",
+      "transparent": false
+    }
+  ],
+  "encoding": "WebP quality 90, proportionally resized to max 720px, counter max 1400px; generated alpha preserved."
+}

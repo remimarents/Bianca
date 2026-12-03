@@ -1,0 +1,36 @@
+{
+  "assets": [
+    {
+      "id": "plant",
+      "prompt": "Use case: product-mockup. Asset type: photorealistic cutout decoration for a pink-and-turquoise cafe game, used both on a shop card and placed into the cafe scene. Subject: A small healthy green houseplant with realistic glossy rounded leaves, growing in a simple warm blush-pink glazed ceramic pot. Entire pot and every leaf visible. Style: genuine high quality product photography with natural material textures, not illustration, not cartoon, not emoji. Composition: single isolated subject, slight three-quarter frontal view, camera just above counter level, centered with 8 percent clear margin on every side, fully contained with no cropped extremities. Lighting: soft warm daylight from upper left, gentle fill from front, consistent warm cafe ambiance. Background: genuinely transparent alpha, no backdrop, no environment, no surface or horizon, no checkerboard baked in, only a very subtle contact shadow beneath the subject. No text, logo, people or extra objects.",
+      "tool": "built-in image_gen",
+      "file": "assets/rewards/plant.webp"
+    },
+    {
+      "id": "flowers",
+      "prompt": "Use case: product-mockup. Asset type: photorealistic cutout decoration for a pink-and-turquoise cafe game, used both on a shop card and placed into the cafe scene. Subject: A compact lush flowering pink hydrangea with green leaves in a rounded blush-pink glazed ceramic flowerpot. Entire pot and flowers visible. Style: genuine high quality product photography with natural material textures, not illustration, not cartoon, not emoji. Composition: single isolated subject, slight three-quarter frontal view, camera just above counter level, centered with 8 percent clear margin on every side, fully contained with no cropped extremities. Lighting: soft warm daylight from upper left, gentle fill from front, consistent warm cafe ambiance. Background: genuinely transparent alpha, no backdrop, no environment, no surface or horizon, no checkerboard baked in, only a very subtle contact shadow beneath the subject. No text, logo, people or extra objects.",
+      "tool": "built-in image_gen",
+      "file": "assets/rewards/flowers.webp"
+    },
+    {
+      "id": "cat",
+      "prompt": "Use case: product-mockup. Asset type: photorealistic cutout decoration for a pink-and-turquoise cafe game, used both on a shop card and placed into the cafe scene. Subject: A real friendly ginger tabby cafe cat curled up resting, paws tucked under chest, head gently raised looking toward the viewer, tail wrapped along body, realistic detailed orange and cream fur, green eyes. Entire cat visible. Style: genuine high quality product photography with natural material textures, not illustration, not cartoon, not emoji. Composition: single isolated subject, slight three-quarter frontal view, camera just above counter level, centered with 8 percent clear margin on every side, fully contained with no cropped extremities. Lighting: soft warm daylight from upper left, gentle fill from front, consistent warm cafe ambiance. Background: genuinely transparent alpha, no backdrop, no environment, no surface or horizon, no checkerboard baked in, only a very subtle contact shadow beneath the subject. No text, logo, people or extra objects.",
+      "tool": "built-in image_gen",
+      "file": "assets/rewards/cat.webp"
+    },
+    {
+      "id": "cake",
+      "prompt": "Use case: product-mockup. Asset type: photorealistic cutout decoration for a pink-and-turquoise cafe game, used both on a shop card and placed into the cafe scene. Subject: A real small round strawberry cream cake on a low white ceramic cake stand, delicate vanilla cream piping, almond flakes on cake sides, fresh strawberries on top. Entire cake and stand visible. Style: genuine high quality product photography with natural material textures, not illustration, not cartoon, not emoji. Composition: single isolated subject, slight three-quarter frontal view, camera just above counter level, centered with 8 percent clear margin on every side, fully contained with no cropped extremities. Lighting: soft warm daylight from upper left, gentle fill from front, consistent warm cafe ambiance. Background: genuinely transparent alpha, no backdrop, no environment, no surface or horizon, no checkerboard baked in, only a very subtle contact shadow beneath the subject. No text, logo, people or extra objects.",
+      "tool": "built-in image_gen",
+      "file": "assets/rewards/cake.webp"
+    },
+    {
+      "id": "unicorn",
+      "prompt": "Use case: product-mockup. Asset type: photorealistic cutout decoration for a pink-and-turquoise cafe game, used both on a shop card and placed into the cafe scene. Subject: A real small glossy ivory glazed ceramic unicorn figurine, sitting with legs tucked, delicate pale pink mane and small muted gold horn, a charming physical handmade decorative object with believable ceramic glaze and reflections. Entire figurine visible. Style: genuine high quality product photography with natural material textures, not illustration, not cartoon, not emoji. Composition: single isolated subject, slight three-quarter frontal view, camera just above counter level, centered with 8 percent clear margin on every side, fully contained with no cropped extremities. Lighting: soft warm daylight from upper left, gentle fill from front, consistent warm cafe ambiance. Background: genuinely transparent alpha, no backdrop, no environment, no surface or horizon, no checkerboard baked in, only a very subtle contact shadow beneath the subject. No text, logo, people or extra objects.",
+      "tool": "built-in image_gen",
+      "file": "assets/rewards/unicorn.webp"
+    }
+  ],
+  "catRefinement": "background-extraction: remove all backdrop and glow, preserve exact cat, pose, lighting and fur; genuine alpha cutout; built-in image_gen",
+  "delivery": "Generated RGBA PNGs resized proportionally to max 640px and encoded as WebP quality 90 with preserved alpha. No code-generated art."
+}

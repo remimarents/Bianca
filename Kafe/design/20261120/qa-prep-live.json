@@ -1,0 +1,17 @@
+{
+  "url": "https://biancanoor.no/kafe/",
+  "results": [
+    "180 generated orders: all levels/types map to actual goods; old unspecified orders do not invent a task",
+    "Touch packing: wrong pastry rejected, drag and tap+bag work, cancel/resume, exact count cap; repeat gives no points; typed answer and hint preserved",
+    "Prepared and skipped orders both award 6 with Boost; next order has no stale preparation badge",
+    "Heating: insert, close, start, light/pling, open, take out; cancel preserves loaded food; hidden tab cancels heating timer",
+    "Pouring: hold/release and tap alternative, exact fill cap, cancel/resume, hidden tab stops flow, no points",
+    "Mixed-order tab switch and Boost modal change stop preparation and retain the order",
+    "Shared phone: handoff closes modal, players cannot reuse each other’s progress; original player retains partial work",
+    "Desktop mouse drag, keyboard hold/release, Escape and reduced-motion controls work",
+    "Two isolated online clients: preparation survives polling and other-player actions without changing own order/score",
+    "Screenshots: all activities at 320, 390 and 1440px; no horizontal overflow"
+  ],
+  "errors": [],
+  "visibilityTest": "visibilitychange with hidden property simulated; native blur handler also installed"
+}

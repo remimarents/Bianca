@@ -1,0 +1,14 @@
+{
+  "url": "http://127.0.0.1:18764/Kafe/",
+  "results": [
+    "360 generated orders: nine types, three unique choices, correct answer retained",
+    "All three levels: six orders each, wrong answer/hint/correction, comma input, round rewards",
+    "All purchases: prices, all five decorations, pointer/keyboard placement, positions and ownership survive reload",
+    "Boost: cancel and five-correct completion return to identical order; checkbox retained; 600s bonus awards 6 coins",
+    "Shared phone: both players complete all six orders",
+    "Audio: sound button plays local WAV, mute persists",
+    "Two isolated phone sessions: four-digit room, identical slips, no answer/hint leakage, Boost return, both complete six orders, SMS link inspected only",
+    "Responsive screenshots at 320/390/1440px: long change order and shop; no horizontal overflow"
+  ],
+  "errors": []
+}

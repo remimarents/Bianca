@@ -21,7 +21,9 @@ Samlet repo for Biancas små spill og apper.
 
 ## Publisering
 
-Repoet er lagt opp for GitHub Pages fra rotmappen.
+Produksjon for https://biancanoor.no/ ligger på Gigahost webhotell 409. `main` er kilde for publisert kode; MM1-arbeidskopien er `/Users/remimarents/Bianca`. Forsiden kommer fra `Hjemmeside/`, hotellet fra `Hotell/`, og kaféen fra `Kafe/`. Se delprosjektenes README-filer for publisering og private serverbaner.
+
+GitHub Pages-katalogen fra repoets rot er en separat inngang. Spillerdata, invitasjoner og nøkler skal ikke ligge i Git eller erstattes ved kodepublisering.
 
 - `index.html` er hovedkatalogen for alt som er ferdig og tilgjengelig.
 - `BarnasMagiskeRom/index.html` er den enkle menyen Bianca kan bruke på mobilen.
