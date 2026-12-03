@@ -11,7 +11,7 @@ function solve(array &$s,int $n,string $choice='b'){
  if($n>1){check(!$s['event']['resolved'],'Wait for other vote');runAction($s,'leandra',['action'=>'vote','choice'=>$choice]);}
  if($n===3){check(!$s['event']['resolved'],'Third player gets a voice before majority');runAction($s,'rebecca',['action'=>'vote','choice'=>$choice==='a'?'b':'a']);}
  check($s['event']['resolved'],'Event resolves');
- foreach($s['tasks'] as $i=>$t){runAction($s,['bianca','leandra','rebecca'][$i%$n],['action'=>'task','task'=>$t['id'],'choice'=>'b']);}
+ foreach($s['tasks'] as $i=>$t){if(pendingCall($t))runAction($s,'bianca',['action'=>'answerPhone','task'=>$t['id']]);runAction($s,['bianca','leandra','rebecca'][$i%$n],['action'=>'task','task'=>$t['id'],'choice'=>'b']);}
  check(sceneComplete($s),'All work done');
  foreach(array_slice(['bianca','leandra','rebecca'],0,$n) as $who)runAction($s,$who,['action'=>'next']);
  check($s['phase']!=='day'||$s['event']['id']!==$old,'Advance only when all ready');

@@ -47,13 +47,15 @@ body{background:#29443e;color:#fff;font-family:-apple-system,BlinkMacSystemFont,
 <details><summary>Hvorfor blir sesongene forskjellige?</summary>
 <p>Historiene følger valgene deres: En plan ute kan for eksempel møte regn, mens en plan inne kan skape behov for å dele plassen annerledes.</p>
 <p>Dere møter nye hendelser og oppgaver gjennom sesongene. Det dere prioriterer, påvirker hvilke utfordringer dere får.</p>
-<p>Gjestene beveger seg mellom rom, måltider og hage etter hvert som dagen går. Oppgavene, valgene og målerne endrer seg med fremdriften, ikke mens dere er borte.</p>
+<p>Gjestene beveger seg mellom rom, måltider og hage etter hvert som dagen går. I Hotellavisen kan dere se hva som skjedde etter valgene deres.</p>
 </details>
 <details><summary>Hvordan påvirker valgene det som skjer?</summary>
 <p>Gjestene ønsker ikke alltid det samme. En fest kan glede noen, mens gjester som søker ro synes det blir for mye lyd. Et basseng kan være populært, men koster mynter og gir mer å holde rent.</p>
 <p>Les den korte forklaringen under hvert svar på hendelsen. Der kan det for eksempel stå «Mer gjesteglede», «Mer å rydde» eller «Krever overskudd». Det hjelper dere å tenke gjennom valget før dere stemmer.</p>
 <p>Følg særlig med på:</p>
 <ul><li><strong>Trivsel:</strong> Hvordan gjestene samlet sett har det. Enkelte gjester kan like et valg selv om andre blir skuffet.</li><li><strong>Renhold:</strong> Hvor godt hotellet er stelt. Et travelt hotell trenger hjelp til å holde det rent.</li><li><strong>Overskudd:</strong> Hvor mye krefter de som jobber på hotellet har igjen. Mange aktiviteter og oppgaver kan bruke krefter.</li></ul>
+<p>Ved målerne ser dere hotellkassen, antall femstjerners omtaler på hotels.com og hvor mange av sesongens 60 deler dere har fullført. Ved dagens slutt gir hver gjest én til fem stjerner ut fra tilfredsheten sin. Grensene for to, tre, fire og fem stjerner er henholdsvis 30, 50, 70 og 90 av 100. Omtalene følger hotellet fra sesong til sesong.</p>
+<p>To timer etter dagens første historievalg kommer det et brev fra en gjest. Etter åtte timer kan dere besvare en bestillingsforespørsel i Hotellavisen. Dere kan ta imot et depositum på åtte mynter eller formidle rommet til nabohotellet og få to i omdømme, opp til hotellets grenser. Når spillet har pause, venter også gjestebrevene.</p>
 <p>Hotellet har også mynter og et omdømme. Noen valg bruker penger, andre påvirker hva gjestene synes om hotellet.</p>
 <p>Se på målerne og gjestenes reaksjoner. Hvis renholdet synker, kan en av dere rydde. Hvis overskuddet blir lavt, kan dere tenke gjennom hvor mye dere setter i gang. Det finnes ikke ett valg som alltid er best.</p>
 </details>

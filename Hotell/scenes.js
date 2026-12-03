@@ -6,18 +6,263 @@ const kinds=new Set(['meal','garden','rain','repair','rest','celebrate','arrival
 function select(s){const e=s.event||{},choice=e.choices?.find(c=>c.id===e.chosen);const v=(e.resolved&&choice?.visual)||e.visual||{kind:'talk',zone:'reception'};return e.sourceId==='vedlikehold-14'&&v.zone==='room'?{...v,zone:'reception'}:v}
 function person(i,action,mood=65,id=null,name=''){return window.hotelCharacters.sprite(id||['mia','noah','alma','oliver','ella','leo'][i%6],action,mood,name)}
 
-function table(mode){return `<g class="scene-prop"><path d="M-53 -8v27m106 -27v27" stroke="#765038" stroke-width="7"/><ellipse rx="64" ry="24" fill="#b78058" stroke="#f1d6aa" stroke-width="3"/>${mode==='game'?'<path d="M-35 -13h70v28h-70Z" fill="#8ac4b1"/><path d="M-25 -7h50m-50 9h50m-40 -13v23m15 -23v23m15 -23v23" stroke="#578d7c"/><circle cx="-18" cy="-6" r="4" fill="#ed6ba1"/><circle cx="13" cy="7" r="4" fill="#fae371"/>':mode==='craft'?'<path d="M-30 -12l24 4 -10 21 -24 -8Z" fill="#b899e0"/><path d="M10 -15l25 9 -15 20Z" fill="#eeb98c"/>':mode==='celebrate'?'<ellipse cy="-6" rx="24" ry="10" fill="#fff1d1"/><path d="M-22 -7v-17h44v17" fill="#f1a5b4"/><ellipse cy="-24" rx="22" ry="8" fill="#fff0da"/><path d="M0 -25v-13" stroke="#cf8ab8" stroke-width="3"/><ellipse class="flame" cy="-41" rx="3" ry="5" fill="#ffe887"/>':[-32,0,32].map(x=>`<ellipse cx="${x}" rx="13" ry="8" fill="#fcf3dd"/><ellipse cx="${x}" rx="7" ry="4" fill="#db975e"/>`).join('')}</g>`}
-function props(kind,resolved){if(['meal','game','craft','celebrate'].includes(kind))return table(kind);if(kind==='garden')return `<g>${[-28,0,28].map((x,i)=>`<g transform="translate(${x} 10)"><path d="M-10 -5h20l-3 15H-7Z" fill="#b97853"/><path class="plant" d="M0 -5v-25m0 12Q-20 -35 -14 -14m14 -4Q22 -37 15 -14" fill="#6aab60" stroke="#44774a" stroke-width="2"/></g>`).join('')}</g>`;if(kind==='repair')return `<g><path d="M-14 8h28l-4 -35h-20Z" fill="#bd8760"/><path d="M-14 -26h28" stroke="#704a32" stroke-width="5"/><path class="repair-spark" d="M0 -36v-9m-9 13l-7 -7m25 7l7 -7" stroke="#ffe6a3" stroke-width="3"/></g>`;if(kind==='clean')return `<g class="${resolved?'mess cleared':'mess'}"><ellipse rx="35" ry="10" fill="#7698a8aa"/><path d="M-20 -4l8 -5 7 7m15 0l10 -7 7 7" stroke="#f4ddbf" stroke-width="5"/></g>`;if(kind==='dance')return '<g><rect x="-55" y="-35" width="25" height="40" rx="4" fill="#57455c"/><circle cx="-43" cy="-14" r="8" fill="#2c2938"/><path d="M35 4v-40h20v30" fill="none" stroke="#b77855" stroke-width="4"/><g class="notes" fill="#ffe3a3"><circle cx="30" cy="-4" r="6"/><circle cx="50" cy="-14" r="6"/></g></g>';if(kind==='pet')return '';if(kind==='arrival')return '<g><rect x="-16" y="-25" width="29" height="29" rx="5" fill="#a97da8"/><path d="M-8 -25v-9h13v9" stroke="#60506d" fill="none" stroke-width="3"/><circle cx="-9" cy="7" r="3"/><circle cx="8" cy="7" r="3"/></g>';return ''}
-function update(s){if(!svg){svg=document.createElementNS(NS,'svg');svg.classList.add('hotel-scenes');svg.setAttribute('viewBox','0 0 1000 563');svg.setAttribute('role','img');document.querySelector('.hotel').append(svg);document.addEventListener('visibilitychange',()=>pause(current));matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',()=>pause(current));}current=s;const v=select(s);const kind=kinds.has(v.kind)?v.kind:'talk',zone=zones[v.zone]||zones.reception;const next=[s.season,s.day,s.encounter,s.phase,s.event?.chosen,kind,v.zone,(s.tasks||[]).filter(t=>t.done).map(t=>t.id).join(',')].join(':');if(next===key){pause(s);return}const origins=[...svg.querySelectorAll('.scene-actor')].map(el=>{const m=svg.getCTM().inverse().multiply(el.getCTM());return [m.e,m.f]});key=next;svg.dataset.kind=kind;svg.dataset.zone=v.zone;svg.dataset.resolved=String(!!s.event?.resolved);svg.setAttribute('aria-label',(s.event?.title||'Gjester på hotellet')+(s.event?.resolved?' – '+(s.event.choices?.find(c=>c.id===s.event.chosen)?.label||''):''));
+// Each activity is a single photographic cutout: hands, tools and furniture share one anchor.
+function frameStrip(name,frameWidth,frameHeight,count,width,height,duration,folder='activity-art'){
+ // Clip one frame at a time and anchor its baseline to the floor.
+ const scale=Math.min(width/frameWidth,height/frameHeight);
+ const w=scale*frameWidth,h=scale*frameHeight;
+ const views=Array.from({length:count},(_,i)=>`${i*frameWidth} 0 ${frameWidth} ${frameHeight}`).join(';');
+ return `<svg x="${-w/2}" y="${-h}" width="${w}" height="${h}" overflow="hidden" viewBox="0 0 ${frameWidth} ${frameHeight}">
+ <animate attributeName="viewBox" values="${views};0 0 ${frameWidth} ${frameHeight}" calcMode="discrete" dur="${duration}s" repeatCount="indefinite"/>
+ <image href="asset.php?f=${folder}/${name}.webp" width="${count*frameWidth}" height="${frameHeight}"/></svg>`;
+}
+const actionFrames={"garden": [420, 418], "repair": [386, 420], "clean": [290, 420], "meal": [228, 420], "arrival": [309, 420], "celebrate": [328, 420], "game": [420, 342], "craft": [347, 420], "dance": [420, 372], "read": [379, 420], "pet": [420, 333], "rain": [283, 420], "rest": [355, 420], "talk": [306, 420]};
+const activitySize={
+ garden:[114,72],repair:[97,68],clean:[88,86],meal:[70,85],arrival:[80,83],
+ celebrate:[99,83],game:[112,78],craft:[90,73],dance:[92,87],read:[77,72],
+ pet:[86,65],rain:[83,91],talk:[93,82],rest:[86,65]
+};
+function activityFigure(kind){
+ const [width,height]=activitySize[kind]||activitySize.talk;
+ const [fw,fh]=actionFrames[kind];
+ const subject=kind==='pet'?'dog':kind==='repair'?'technician':kind;
+ return `<g class="realistic-character" data-character="${subject}">${frameStrip(kind,fw,fh,6,width,height,2.4)}</g>`;
+}
+function writer(identity){
+ // The frames share the same chair, desk and baseline. Only the writing hand moves.
+ return frameStrip(identity+'-write',300,360,6,72,75,1.65);
+}
+// Feet on the foreground path, by the gate, on the lawn path and by the gazebo.
+const gardenVisitorSpots=[[820,410],[899,481],[975,329],[798,291]];
+function roomFloor(id){
+ const column=(id-1)%3;
+ return [[184,407,623][column],id<=3?208:322];
+}
+const cast={garden:['mia'],repair:['noah'],clean:['alma'],meal:['oliver'],arrival:['ella'],celebrate:['leo'],game:['mia','noah'],craft:['oliver'],dance:['ella','leo'],read:['noah'],pet:['mia'],rain:['alma'],rest:['mia'],talk:['deskstaff','maid']};
+function guestActivity(g,i,position){
+ const home=g.room||i+1;
+ const [x,y]=roomFloor(home);
+ if(position===6)return {kind:'idle',place:'reception',at:[325,515]};
+ if(position===1)return {kind:'sleep',place:'room-'+home,at:[x+9,y-13]};
+ if(position===2)return {kind:'write',place:'room-'+home,at:[x+37,y]};
+ if(position===3)return {kind:'walk',place:'garden',at:[792,306]};
+ return {kind:position===4?'speak':'listen',place:'dining',at:[position===4?538:600,515]};
+}
+function dailyFigure(kind,body,identity,guest){
+ if(kind==='sleep')return `<g class="realistic-character"><image href="asset.php?f=characters/${identity}-sleep.webp" x="-72" y="-35" width="88" height="42" preserveAspectRatio="none"/><animateTransform attributeName="transform" type="scale" values="1 1;1 1.008;1 1" dur="4.8s" repeatCount="indefinite"/></g>`;
+ if(kind==='write')return writer(identity);
+ if(kind==='walk')return `<g><animateTransform attributeName="transform" type="translate" values="0 0;55 -12;75 -11;46 0;0 0" keyTimes="0;.36;.49;.70;1" dur="21s" repeatCount="indefinite"/>
+ <g><animateTransform attributeName="transform" type="scale" values="1 1;-1 1;1 1" keyTimes="0;.49;1" calcMode="discrete" dur="21s" repeatCount="indefinite"/>
+ <g><animateTransform attributeName="transform" type="rotate" values="-1;1;-1" dur=".9s" repeatCount="indefinite"/>${frameStrip(identity+'-walk',164,240,4,49,70,.95)}${hit('guest',guest.id,guest.name)}</g></g></g>`;
+ if(kind==='speak'||kind==='listen')return `<g transform="scale(${kind==='speak'?1.46:-1.46} 1.46)"><g>
+ <animateTransform attributeName="transform" type="rotate" values="0;0;3;0;-1;0;0" keyTimes="0;.18;.25;.33;.41;.48;1" begin="${kind==='speak'?'0':'-3.5'}s" dur="7s" repeatCount="indefinite"/>${body}</g></g>`;
+ return body;
+}
+
+const girlColors={bianca:'purple',rebecca:'blue',leandra:'green'};
+const homes={bianca:[136,511],rebecca:[193,510],leandra:[357,509]};
+const taskPoses={garden:'garden',repair:'repair',clean:'clean',meal:'meal',arrival:'arrival',read:'read',rest:'rest',talk:'talk',rain:'rain',craft:'craft',celebrate:'celebrate'};
+function deskPoint(place,id){
+ const index=Object.keys(homes).indexOf(id),lane=Math.max(0,index)*30;
+ if(place?.startsWith('room-')){const [x,y]=roomFloor(Number(place.slice(5)));return [x+22+lane,y+7];}
+ const points={phone:[317,502],garden:[791+lane,367],dining:[474+lane,526],reception:[277+lane,515]};
+ return points[place]||homes[id]||homes.bianca;
+}
+function badge(x,y,text){
+ return `<g class="nameplate" transform="translate(${x} ${y})"><rect x="-22" y="-9" width="44" height="12" rx="5"/><text text-anchor="middle">${text}</text></g>`;
+}
+function hit(type,id,label,x=-17,y=-65,width=34,height=68){
+ return `<rect class="figure-hit" role="button" tabindex="0" aria-label="${label}" data-identify="${type}" data-person="${id}" x="${x}" y="${y}" width="${width}" height="${height}" rx="5"/>`;
+}
+function girlImage(id,pose){
+ if(!['walk1','walk2','talk','phone'].includes(pose))return frameStrip(girlColors[id]+'-'+pose,250,250,4,74,74,1.8,'crew');
+ return `<image x="-34" y="-73" width="68" height="73" preserveAspectRatio="xMidYMax meet" href="asset.php?f=crew/${girlColors[id]}-${pose}.webp"/>`;
+}
+function guestHit(guest,activity,kind){
+ if(activity==='walk')return '';
+ if(activity==='sleep')return hit('guest',guest.id,guest.name,-74,-40,94,48);
+ return hit('guest',guest.id,guest.name,-24,-74,48,78);
+}
+// Scale the whole figure, including its hit target, around its feet on the lobby floor.
+function atLobbyScale(place,content){
+ return ['reception','desk','phone'].includes(place)?`<g transform="scale(1.58)">${content}</g>`:content;
+}
+function crewPlan(s,id,now){
+ if(s.phase!=='day')return null;
+ const duty=s.duties?.[id];
+ const task=duty&&(s.tasks||[]).find(t=>t.id===duty.task);
+ const end=duty?(duty.finishedAt??duty.at)+12:0;
+ if(duty&&((task&&!task.done)||now<end))return duty;
+ const request=(s.tasks||[]).find(t=>!t.done&&!t.owner&&t.request?.girl===id&&
+   (t.request.channel==='visit'||!t.request.answeredBy));
+ const start=Math.max(s.event?.activityStartedAt??now,end);
+ if(request){
+  const to=request.request.channel==='phone'?'phone':'reception';
+  return {to,from:duty?.to||'desk',at:Math.max(start,request.request.at),
+   mode:to==='phone'?'ringing':'meeting',kind:'talk',task:request.id};
+ }
+ const route=['reception','garden','dining'];
+ const stops=duty?route.filter(place=>place!==duty.to).concat(duty.to):route;
+ const leg=Math.max(0,Math.floor((now-start)/14));
+ const index=(leg+(duty?0:Object.keys(homes).indexOf(id)))%stops.length;
+ return {mode:'patrol',kind:'talk',to:stops[index],from:leg?stops[(index+stops.length-1)%stops.length]:duty?.to||'desk',at:start+leg*14};
+}
+function sceneClockKey(s,time){
+ const now=s.paused?(s.mailPauseAt??time):time;
+ return [routineStep(s,now),...(s.players||[]).map(g=>{
+  const plan=crewPlan(s,g.id,now);
+  return plan?[plan.mode||plan.kind,plan.to,plan.at,now-plan.at<4].join('/'):'';}
+ )].join('|');
+}
+const crewOrigins=new Map();
+function teamFigure(girl,duty,now){
+ const id=girl.id,[x,y]=deskPoint(duty?.to,id);
+ const key=[duty?.at,duty?.to,duty?.mode,duty?.task].join(':');
+ let last=crewOrigins.get(id);
+ if(!last||last.key!==key){
+  let origin=deskPoint(duty?.from,id);
+  const old=svg.querySelector('.crew-actor[data-girl="'+id+'"] > g');
+  if(old&&last&&now-(duty?.at??0)<4){
+   const matrix=svg.getCTM().inverse().multiply(old.getCTM());
+   origin=[matrix.e,matrix.f];
+  }
+  last={key,origin};crewOrigins.set(id,last);
+ }
+ const [ox,oy]=last.origin;
+ const pose=taskPoses[duty?.kind]||(duty?.kind==='phone'?'phone':'talk');
+ const age=Math.max(0,now-(duty?.at||0));
+ const walk=!!duty&&age<4&&(x!==ox||y!==oy)&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const name={bianca:'Bianca',leandra:'Leandra',rebecca:'Rebecca'}[id];
+ let movement='',figure=girlImage(id,pose);
+ if(walk){
+  const between=Math.abs(oy-y)>80,mid=between?410:(ox+x)/2;
+  const points=between?`${ox-x} ${oy-y};${mid-x} ${oy-y};${mid-x} ${oy-y};${mid-x} 0;0 0`:`${ox-x} ${oy-y};0 0`;
+  movement=`<animateTransform attributeName="transform" type="translate" values="${points}" keyTimes="${between?'0;.43;.49;.51;1':'0;1'}" begin="-${age}s" dur="4s" fill="freeze"/>`;
+  if(between)movement+=`<animate attributeName="opacity" values="1;1;0;0;1;1" keyTimes="0;.42;.48;.52;.58;1" begin="-${age}s" dur="4s" fill="freeze"/>`;
+  const remaining=4-age;
+  figure=`<g transform="scale(${x<ox?-1:1} 1)"><set attributeName="display" to="none" begin="${remaining}s" fill="freeze"/>
+   <g>${girlImage(id,'walk1')}<animate attributeName="opacity" values="1;0" calcMode="discrete" dur=".65s" repeatCount="indefinite"/></g>
+   <g>${girlImage(id,'walk2')}<animate attributeName="opacity" values="0;1" calcMode="discrete" dur=".65s" repeatCount="indefinite"/></g></g>
+   <g display="none"><set attributeName="display" to="inline" begin="${remaining}s" fill="freeze"/>${figure}</g>`;
+ }
+ return `<g class="crew-actor" data-depth="${y}" data-girl="${id}" data-crew-place="${duty?.to||'desk'}" data-mode="${duty?.mode||'duty'}" data-walking="${walk}" data-pose="${pose}" transform="translate(${x} ${y})"><g>${movement}${atLobbyScale(duty?.to||'desk',figure+hit('girl',id,name,-23,-72,46,84))}${badge(0,8,name)}</g></g>`;
+}
+
+// Each visit has time to talk, walk away from the chairs and do something elsewhere.
+function routineClock(s,now){
+ if(s.phase!=='day'||!s.event?.activityStartedAt)return 0;
+ const time=s.paused?(s.mailPauseAt??now):now;
+ return Math.max(0,time-s.event.activityStartedAt);
+}
+function routineStep(s,now){
+ const elapsed=routineClock(s,now),within=elapsed%30;
+ return Math.floor(elapsed/30)*3+(within<18?0:within<23?1:2);
+}
+function update(s,now=Math.floor(Date.now()/1000)){if(!svg){svg=document.createElementNS(NS,'svg');svg.classList.add('hotel-scenes');svg.setAttribute('viewBox','0 0 1000 563');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('role','group');document.querySelector('.hotel').append(svg);document.addEventListener('visibilitychange',()=>pause(current));matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',()=>pause(current));}const newEvent=current?.event?.id!==s.event?.id;current=s;const beat=routineStep(s,now),step=Math.floor(beat/3),diningPhase=beat%3;const v=select(s);const kind=kinds.has(v.kind)?v.kind:'talk',zone=kind==='garden'?zones.garden:zones[v.zone]||zones.reception;const next=[sceneClockKey(s,now),s.season,s.day,s.encounter,s.phase,s.event?.chosen,kind,v.zone,JSON.stringify(s.duties),JSON.stringify(s.guests?.map(g=>[g.id,g.name,g.room])),s.players?.map(p=>p.online).join(','),JSON.stringify((s.tasks||[]).map(t=>[t.owner,t.request])),(s.tasks||[]).filter(t=>t.done).map(t=>t.id).join(',')].join(':');if(next===key){pause(s);return}const origins=Object.fromEntries([...svg.querySelectorAll('.scene-actor')].map(el=>{const m=svg.getCTM().inverse().multiply(el.getCTM());return [el.dataset.guest,[m.e,m.f]]}));key=next;svg.dataset.kind=kind;svg.dataset.zone=kind==='garden'?'garden':v.zone;svg.dataset.resolved=String(!!s.event?.resolved);svg.setAttribute('aria-label',(s.event?.title||'Gjester på hotellet')+(s.event?.resolved?' – '+(s.event.choices?.find(c=>c.id===s.event.chosen)?.label||''):''));
 let html='';if(s.phase==='day'){
- const weather=kind==='rain';if(weather)html+=`<g class="rain" stroke="#d3e7fa" stroke-width="2" opacity=".7">${Array.from({length:26},(_,i)=>`<path style="animation-delay:-${i*.13}s" d="M${775+i*8} ${230+(i%5)*21}l-7 19"/>`).join('')}</g>`;
- html+=`<g transform="translate(${zone[0]} ${zone[1]-30})">${props(kind,!!s.event?.resolved)}</g>`;
- (s.guests||[]).forEach((g,i)=>{const count=['rest','read','repair','clean','garden'].includes(kind)?2:4,participant=i<count,other=[[245,220],[675,220],[460,220],[675,340]][Math.max(0,i-count)%4];const x=participant?zone[0]+(i%2?48:-48)+(i>1?22:0):other[0],y=participant?zone[1]-20+(i<2?0:12):other[1];const origin=origins[i]||[245+(i%3)*215,i<3?220:340];const action=participant?(weather?'arrival':kind):'rest';html+=`<g class="scene-actor" data-guest="${i}"><animateMotion dur="${3+i*.35}s" path="M${origin[0]},${origin[1]} Q${origin[0]},${y} ${x},${y}" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".3 0 .3 1"/>${person(i,action,g.mood,window.hotelCharacters.outfit(g,s,v,participant),g.name)}</g>`});
+ const weather=kind==='rain';if(weather)html+=`<g class="rain" stroke="#d3e7fa" stroke-width=".55" opacity=".44">${Array.from({length:26},(_,i)=>`<path style="animation-delay:-${i*.13}s" d="M${775+i*8} ${230+(i%5)*21}l-2 6"/>`).join('')}</g>`;
+ const guests=s.guests||[];
+ const byName=new Map(guests.map(g=>[g.name.toLowerCase(),g]));
+ const requestFor=g=>s.tasks?.find(t=>!t.done&&!t.owner&&t.request?.guest===g.id&&(t.request.channel==='visit'||t.request.channel==='phone'&&!t.request.answeredBy));
+ const eventKind=kind==='pet'&&s.event?.sourceId==='hund'&&!window.hotelCharacters.extras(s.event,v).includes('dog')?'talk':kind;
+ const members=cast[eventKind];
+ const guestsInScene=new Set();
+ if(step===0&&members.every(id=>['deskstaff','maid'].includes(id)||(byName.has(id)&&!requestFor(byName.get(id))))){
+  const home=byName.get(members[0])?.room||1;
+  const place=kind==='garden'?'garden':v.zone==='room'?'room-'+home:v.zone||'reception';
+  const [rx,ry]=roomFloor(home);
+  const [x,y]=v.zone==='room'&&kind!=='garden'?[rx+39,ry+7]:place==='dining'?[472,518]:zone;
+  const width=activitySize[eventKind][0];
+  const hits=members.map((id,i)=>{
+   const g=byName.get(id);
+   if(g)guestsInScene.add(g);
+   return hit(g?'guest':'performer',g?.id||id,g?.name||id,-width/2+i*width/members.length,-72,width/members.length,77);
+  }).join('');
+  html+=`<g class="scene-actor" data-place="${place}" data-depth="${y}" data-activity="event" data-action="${eventKind}" transform="translate(${x} ${y})">${atLobbyScale(place,activityFigure(eventKind)+hits)}</g>`;
+ }
+ const rotated=guests.map((_,i)=>guests[(i+(s.encounter||0)+2*step+Math.floor(step/3))%guests.length]).filter(g=>!guestsInScene.has(g)&&!requestFor(g));
+ // After tending the pots, Mia walks out along the garden path.
+ const gardenWalk=kind==='garden'&&step===1?byName.get('mia'):null;
+ const miaIndex=rotated.indexOf(gardenWalk);
+ if(miaIndex>=0&&rotated.length>=3)[rotated[2],rotated[miaIndex]]=[rotated[miaIndex],rotated[2]];
+ (s.guests||[]).forEach((g,i)=>{
+  const request=requestFor(g);
+  const visiting=request?.request.channel==='visit',calling=request?.request.channel==='phone'&&!request.request.answeredBy;
+  if(guestsInScene.has(g))return;
+  const slot=rotated.indexOf(g);
+  const seatStart=Math.min(3,rotated.length-2);
+  const atTable=slot>=0&&seatStart>=0&&slot>=seatStart&&slot<seatStart+2;
+  const activity=guestActivity(g,i,atTable?4+slot-seatStart:slot+1);
+  if(activity.kind==='speak'||activity.kind==='listen'){
+   const left=activity.kind==='speak';
+   if(diningPhase===1){
+    activity.kind='leaveTable';
+    activity.at=[left?456:480,522];
+   }else if(diningPhase===2){
+    Object.assign(activity,guestActivity(g,i,left?2:1));
+   }
+  }
+  if(g===gardenWalk&&!request)Object.assign(activity,{kind:'walk',place:'garden',at:[800,323]});
+  if(visiting){
+   const recipient=request.request.girl;
+   const dest=crewPlan(s,recipient,s.paused?(s.mailPauseAt??now):now)?.to||'desk';
+   const [gx,gy]=deskPoint(dest,recipient);
+   Object.assign(activity,{kind:'ask',place:dest==='desk'?'reception':dest,at:[gx+27,gy]});
+  }else if(calling){Object.assign(activity,{kind:'calling',place:'room-'+g.room,at:roomFloor(g.room)});}
+  const [x,y]=activity.at;
+  const previous=origins[i];
+  // Walk along one floor. Enter other floors at the destination.
+  const leavingPots=g===gardenWalk&&!request&&now-s.event.activityStartedAt<34;
+  const origin=leavingPots?zones.garden:visiting&&now-(request.request.at||now)<3?[x+65,y]:previous&&Math.abs(previous[1]-y)<12?previous:[x,y];
+  const outfit=window.hotelCharacters.outfit(g,s,v,visiting||calling||activity.kind==='idle');
+  const seated=activity.kind==='speak'||activity.kind==='listen';
+  const figure=seated
+   ? `<g class="realistic-character" data-character="${outfit}"><image href="asset.php?f=characters/${outfit}-seated.webp" x="-28" y="-84" width="56" height="84" preserveAspectRatio="xMidYMax meet"/></g>`
+   : person(i,activity.kind,g.mood,outfit,g.name);
+  let motion=`<animateMotion dur="${2+i*.25}s" path="M${origin[0]},${origin[1]} Q${origin[0]},${y} ${x},${y}" fill="freeze"/>`;
+  let pose=dailyFigure(activity.kind,figure,outfit,g);
+  if(activity.kind==='leaveTable'){
+   const chair=x===456?538:600;
+   const age=routineClock(s,now)%30-18;
+   motion=`<animateMotion begin="-${age}s" dur="5s" path="M${chair},515 Q${chair},531 ${x},${y}" fill="freeze"/>`;
+   pose=`<g transform="scale(-1 1)">${frameStrip(outfit+'-walk',164,240,4,49,70,.95)}</g>`;
+  }
+  html+=`<g class="scene-actor" data-depth="${y}" data-guest="${i}" data-place="${activity.place}" data-activity="${activity.kind}">
+   ${motion}${atLobbyScale(activity.place,pose+(visiting?badge(0,-76,'Spørsmål'):calling?badge(0,-76,'Ringer'):'')+guestHit(g,activity.kind,kind))}</g>`;
+ });
  const additions=[...window.hotelCharacters.extras(s.event,v)];
  for(const t of (s.tasks||[])){const tv=t.choices?.find(c=>c.id===t.chosen)?.visual||t.visual||{};for(const id of window.hotelCharacters.extras(t,tv))if(!additions.includes(id))additions.push(id);}
- additions.slice(0,4).forEach((id,i)=>{const accessible=id.startsWith('wheelchair');const at=accessible&&v.zone==='room'?zones.reception:zone;const x=accessible?at[0]+110:Math.min(940,Math.max(70,at[0]+(i%2?100:-100)*(additions.some(a=>a.startsWith('wheelchair'))?-1:1))),y=at[1]-24+Math.floor(i/2)*12;
- html+=`<g class="scene-extra" transform="translate(${x} ${y})">${window.hotelCharacters.sprite(id,kind)}</g>`;});
- for(const [i,t] of (s.tasks||[]).filter(t=>t.done).entries()){const c=t.choices?.find(c=>c.id===t.chosen),tv=c?.visual||t.visual;if(tv){const pos=zones[tv.zone]||zones.reception;html+=`<g class="task-scene" transform="translate(${pos[0]-75-i*30} ${pos[1]+25})">${props(tv.kind,true)}${person(4+i,tv.kind,65,tv.kind==='repair'?'technician':'ella')}</g>`}}
-}else{(s.guests||[]).forEach((g,i)=>html+=`<g transform="translate(${245+i%3*215} ${i<3?220:340})">${person(i,'rest',g.mood,window.hotelCharacters.outfit(g,s,v,false),g.name)}</g>`)}svg.innerHTML=html;svg.setCurrentTime(0);pause(s);const scroll=document.querySelector('.scene-scroll');if(s.phase==='day'&&scroll?.classList.contains('zoomed'))scroll.scrollTo({left:zone[0]/1000*svg.clientWidth-scroll.clientWidth/2,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});}
+ additions.filter(id=>!(id==='dog'&&kind==='pet')&&!(id==='technician'&&kind==='repair')).slice(0,4).forEach((id,i)=>{const accessible=id.startsWith('wheelchair');const at=accessible&&v.zone==='room'?zones.reception:zone;const place=at===zones.reception?'reception':kind==='garden'?'garden':v.zone;
+ const [x,y]=place==='garden'?gardenVisitorSpots[i]:[
+  accessible?at[0]+110:Math.min(940,Math.max(70,at[0]+(i%2?100:-100)*(additions.some(a=>a.startsWith('wheelchair'))?-1:1))),
+  at[1]-24+Math.floor(i/2)*12
+ ];
+ html+=`<g class="scene-extra" data-place="${place}" data-depth="${y}" transform="translate(${x} ${y})">${atLobbyScale(place,window.hotelCharacters.sprite(id,kind)+hit('visitor',id,'Vis status'))}</g>`;});
+
+}else{
+ for(const [i,g] of (s.guests||[]).entries()){
+  const home=g.room||i+1,[x,y]=roomFloor(home),kind=i%3===1?'write':'sleep';
+  const actor=person(i,kind,g.mood,window.hotelCharacters.outfit(g,s,v,false),g.name);
+  html+=`<g class="scene-actor" data-depth="${y}" data-guest="${i}" data-place="room-${home}" data-activity="${kind}" transform="translate(${x+(kind==='write'?37:9)} ${y-(kind==='sleep'?13:0)})">${dailyFigure(kind,actor,window.hotelCharacters.outfit(g,s,v,false))}${guestHit(g,kind,kind)}</g>`;
+ }
+}
+ for(const girl of s.players||[]){
+  if(girl.online||s.duties?.[girl.id]||s.tasks?.some(t=>!t.done&&!t.owner&&t.request?.channel==='visit'&&t.request.girl===girl.id)){const time=s.paused?(s.mailPauseAt??now):now;html+=teamFigure(girl,crewPlan(s,girl.id,time),time);}
+ }
+ const ringing=s.phase==='day'&&s.tasks?.some(t=>!t.done&&t.request?.channel==='phone'&&!t.request.answeredBy);
+ html+=`<g class="desk-phone ${ringing?'ringing':''}" data-depth="488" transform="translate(294 439)"><image x="-15" y="-17" width="30" height="18" href="asset.php?f=crew/telephone.webp"/>${ringing?badge(0,-20,'Det ringer'):''}</g>`;
+ svg.innerHTML=html;
+ // Distant guests pass behind foreground work and furniture.
+ const layers=[...svg.children].filter(el=>el.hasAttribute('data-depth'));
+ layers.sort((a,b)=>Number(a.dataset.depth)-Number(b.dataset.depth));
+ svg.append(...layers);
+ // Keep the handset operable when a guest stands in front of the counter.
+ const phone=svg.querySelector('.desk-phone');
+ svg.insertAdjacentHTML('beforeend',`<g class="phone-control" transform="${phone.getAttribute('transform')}">${hit('phone','desk','Telefonen på resepsjonsdisken',-16,-19,32,21)}</g>`);
+ svg.setCurrentTime(0);pause(s);const scroll=document.querySelector('.scene-scroll');if(newEvent&&s.phase==='day'&&!scroll?.dataset.focus&&scroll?.classList.contains('zoomed'))scroll.scrollTo({left:zone[0]/1000*svg.clientWidth-scroll.clientWidth/2,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});}
 function pause(s){if(!svg)return;if(matchMedia('(prefers-reduced-motion: reduce)').matches){svg.setCurrentTime(15);svg.pauseAnimations();svg.classList.add('scene-stopped')}else if(document.hidden||s?.paused){svg.pauseAnimations();svg.classList.add('scene-stopped')}else{svg.unpauseAnimations();svg.classList.remove('scene-stopped')}}
-return{update,select};})();
+function figureFor(type,id){
+ const hit=[...(svg?.querySelectorAll('[data-identify]')||[])].find(el=>el.dataset.identify===type&&el.dataset.person===String(id));
+ return hit?.closest('[data-place]');
+}
+return{update,select,figureFor,routineStep,sceneClockKey};})();

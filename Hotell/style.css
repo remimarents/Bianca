@@ -58,7 +58,7 @@ body:has(.game-sheet:not(.collapsed)) .hotel :is(.room-number,.room-status,.room
 .hotel .room-number,.hotel .room-status,.hotel .room-label,.hotel .room-plant,.hotel .guest-name,.hotel .guest-bubble{display:none}
 .hotel .guest-character{font-size:clamp(17px,3vw,36px)}
 .hotel .zone{min-width:0;min-height:44px;padding:4px 7px;background:#fffaf0a6}.hotel .zone small{display:none}.hotel .zone strong{font-size:10px}.hotel .zone .zone-art{font-size:16px}
-.hotel .reception{left:13%;top:79%}.hotel .dining{left:46%;top:79%}.hotel .garden-zone{left:77%;top:36%}.hotel .expansion{left:77%;top:75%}
+.hotel .reception{left:13%;top:79%}.hotel .dining{left:52%;top:90%}.hotel .garden-zone{left:77%;top:36%}.hotel .expansion{left:77%;top:75%}
 .scene-scroll.zoomed .room-number,.scene-scroll.zoomed .room-status,.scene-scroll.zoomed .room-plant,.scene-scroll.zoomed .guest-name{display:block}
 .scene-scroll:not(.zoomed) .room{min-height:44px}
 .topbar{height:52px;background:#fffaf0bd}.topbar .brand{font-size:17px}.brand-icon{display:none}.topbar .icon-button{width:40px;height:40px;min-height:40px}
@@ -83,7 +83,7 @@ body:has(.game-sheet:not(.collapsed)) .hotel :is(.room-number,.room-status,.room
 .topbar,.season-line,.below-scene{background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;color:#fffaf0;text-shadow:0 1px 3px #172b22,0 0 8px #172b2280}
 .topbar{height:48px;padding:3px 4px}.topbar .brand{color:inherit;font-size:17px}.brand #active-player{font-size:9px;font-weight:500}.topbar .icon-button{background:#1b362a45;color:#fff;border-color:#ffffff66;text-shadow:none}
 .season-line{padding:0 4px;top:calc(57px + env(safe-area-inset-top));font-size:10px;height:22px}.season-line #daydots{display:none}#connection{color:#e6f1e4;font-weight:400;font-size:8px}
-.below-scene{padding:0 4px;top:calc(84px + env(safe-area-inset-top))}.metrics{gap:14px}.metric-label{font-weight:600;font-size:10px}.meter{background:#142b2670;height:3px;box-shadow:0 1px 2px #0003}.meter i{background:#c0dba2!important}
+.below-scene{padding:0 4px;top:calc(84px + env(safe-area-inset-top))}.metrics{gap:14px}.metric-label{font-weight:600;font-size:10px}.meter{background:#142b2670;height:3px;box-shadow:0 1px 2px #0003}.meter i{background:#c0dba2}
 .scene-nav{background:#183c2d40;border:1px solid #ffffff22;box-shadow:none;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);padding:3px;border-radius:14px}.scene-nav button{color:#fff;text-shadow:0 1px 3px #183c2d}.scene-nav button.active{background:#ffffff24}.scene-nav #sheet-toggle{background:#183c2d66;color:#fff}
 .event-peek{width:max-content;max-width:calc(100% - 32px);min-height:44px;padding:9px 14px;background:#183c2d80;color:white;border:1px solid #ffffff45;border-radius:22px;box-shadow:none;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);font-size:13px;text-shadow:0 1px 2px #183c2d;line-height:1.4}
 .hotel .zone,.scene-scroll:not(.zoomed) .zone{background:transparent;border:0;box-shadow:none;color:#fff;text-shadow:0 1px 3px #163324,0 0 5px #163324}.hotel .zone strong{font-size:11px}.hotel .zone:focus-visible{outline-color:white;background:#183c2d66}.hotel .expansion{border:0}
@@ -104,7 +104,7 @@ body[data-phase="day"] .workbench{border-color:#ffffff33}.game-sheet .opening-co
 .actor-body:is(.meal,.game,.craft,.repair,.clean,.garden) .arms{animation:hotel-work 1.8s ease-in-out infinite alternate;animation-delay:var(--offset);transform-origin:50% 0}
 .actor-body:is(.talk,.arrival) .head{animation:hotel-nod 3.4s ease-in-out infinite alternate;animation-delay:var(--offset)}
 .actor-body.rest .head{transform:rotate(-9deg)}
-.rain path{animation:hotel-rain .8s linear infinite}.notes{animation:hotel-notes 2s ease-out infinite}.flame{animation:hotel-flame .7s infinite alternate}.plant{transform-origin:bottom;animation:hotel-work 3s infinite alternate}.pet{animation:hotel-pet 5s ease-in-out infinite alternate}.repair-spark{animation:hotel-flame 1.3s infinite alternate}.mess.cleared{animation:hotel-clear 5s forwards}
+.rain path{animation:hotel-rain .8s linear infinite}.notes{animation:hotel-notes 2s ease-out infinite}.flame{animation:hotel-flame .7s infinite alternate}.hotel-scenes .plant{transform-box:fill-box;transform-origin:center bottom;animation:hotel-leaf-sway 3s ease-in-out infinite alternate}@keyframes hotel-leaf-sway{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}.pet{animation:hotel-pet 5s ease-in-out infinite alternate}.repair-spark{animation:hotel-flame 1.3s infinite alternate}.mess.cleared{animation:hotel-clear 5s forwards}
 @keyframes hotel-dance{from{transform:translate(-5px,-2px) rotate(-6deg)}to{transform:translate(5px,-8px) rotate(6deg)}}
 @keyframes hotel-work{to{transform:rotate(-17deg)}}@keyframes hotel-nod{to{transform:rotate(7deg)}}@keyframes hotel-rain{to{transform:translate(-12px,35px)}}@keyframes hotel-notes{to{transform:translateY(-30px);opacity:0}}@keyframes hotel-flame{to{opacity:.35}}@keyframes hotel-pet{to{transform:translateX(40px)}}@keyframes hotel-clear{to{opacity:0;transform:scale(.2)}}
 .scene-stopped *{animation-play-state:paused!important}@media(prefers-reduced-motion:reduce){.hotel-scenes *{animation:none!important}.mess.cleared{opacity:0}}
@@ -129,3 +129,184 @@ body[data-phase="day"] .workbench{border-color:#ffffff33}.game-sheet .opening-co
 .hotel-scenes .gentle-dance{animation:guest-sway 1.7s ease-in-out infinite alternate}
 @keyframes guest-sway{from{transform:rotate(-2deg)}to{transform:rotate(2deg)}}
 @media(prefers-reduced-motion:reduce){.hotel-scenes .realistic-character{animation:none!important}}
+
+/* Give the text panels a dark backing while keeping the hotel visible. */
+body.glass-hotel :is(#game-sheet,#dialog) {
+  --ui-glass: linear-gradient(135deg,rgba(48,71,66,.88),rgba(30,49,47,.83));
+}
+#hotel-actions .task-chip {
+  background: linear-gradient(135deg,#634c30e0,#45351de0);
+}
+#hotel-actions .discussion-chip {
+  background: linear-gradient(135deg,#645078e0,#48335fe0) !important;
+}
+@media (prefers-reduced-transparency: reduce) {
+  body.glass-hotel :is(#game-sheet,#dialog) { --ui-glass: #29443e; }
+}
+
+.scene-scroll.zoomed.place-view .hotel {
+  --detail-width: max(165vw, calc(220dvh - 200px));
+  width: var(--detail-width);
+  height: calc(var(--detail-width) * .563);
+  top: 43dvh;
+  transform: translateY(var(--focus-offset));
+}
+#dialog:has(#dialog-body > [data-small]) {
+  position: fixed;
+  inset: auto 0 max(12px,env(safe-area-inset-bottom));
+  margin: 0 auto;
+}
+
+body.glass-ui.glass-hotel #dialog:has(.newspaper) {
+  background: #fff;
+  color: #232322;
+  text-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid #d5d1c8;
+  max-height: 86dvh;
+  overflow-y: auto;
+}
+body.glass-hotel #dialog .newspaper { color: #232322; background: white; }
+#dialog .newspaper :is(h2,h3,blockquote) { font-family: Georgia,serif; }
+#dialog .newspaper h2 { padding-right: 32px; }
+#dialog .newspaper article { border-top: 2px solid #302f2a; padding-top: 16px; }
+#dialog .newspaper ol { padding-left: 1.5em; }
+#dialog .newspaper li { border-top: 1px solid #dedad3; padding: 10px 0; line-height: 1.45; }
+#dialog .newspaper li p { margin: 3px 0; }
+body.glass-hotel #dialog:has(.newspaper) :is(.close-dialog,.primary) { color: #222; background: #f3f1eb; border: 1px solid #b7b3ab; text-shadow: none; }
+
+
+.hotel .room .room-plant img {
+  display: block;
+  width: clamp(18px, 2.7vw, 52px);
+  height: auto;
+}
+.hotel .pool-water {
+  background: url("asset.php?f=activity-art/pool.webp") center / contain no-repeat;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  animation: none;
+  pointer-events: none;
+}
+.hotel .pool-water::after { content: none; }
+
+.hotel .hotel-scenes { z-index: 5; pointer-events: none; }
+.hotel .figure-hit { fill: transparent; pointer-events: all; cursor: pointer; outline: none; }
+.hotel .figure-hit:focus-visible { stroke: #fff; stroke-width: 2; }
+.nameplate rect { fill: #263b34; fill-opacity: .91; }
+.nameplate text { font: 7px system-ui,sans-serif; fill: #fff; }
+.desk-phone.ringing > image { transform-box: fill-box; transform-origin: center bottom; animation: ring-desk .28s ease-in-out infinite alternate; }
+@keyframes ring-desk { to { transform: rotate(6deg); } }
+#dialog .person-card { display: grid; grid-template-columns: minmax(50px,23%) 1fr; gap: 18px; align-items: center; }
+.person-card img { width: 100%; max-height: 170px; object-fit: contain; }
+.person-card meter { display: block; width: 100%; margin: 6px 0 15px; }
+.pickup img { height: 38px; vertical-align: middle; margin-right: 10px; }
+@media(prefers-reduced-motion:reduce){.desk-phone.ringing > image { animation: none; }}
+
+body.glass-ui.glass-hotel #dialog:has(.newspaper) * { text-shadow: none; }
+body.glass-hotel #dialog .newspaper li { font-size: 16px; line-height: 1.55; }
+body.glass-hotel #dialog .newspaper li small { font-size: 14px; color: #373733; }
+
+#metrics {
+  box-sizing: border-box; width: 100%; display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px;
+  padding: 7px 10px 9px; border-radius: 12px;
+  background: rgb(27 43 37 / 94%); color: #fff; text-shadow: none;
+}
+#metrics .metric { width: auto; padding: 0; margin: 0; min-width: 0; }
+#metrics .metric-label { margin: 0; font-size: 12px; line-height: 1.25; }
+#metrics .metric-reading { display: flex; align-items: baseline; gap: 6px; margin: 2px 0 4px; font-variant-numeric: tabular-nums; }
+#metrics strong { font-size: 17px; line-height: 1; }
+#metrics .metric-change { font-size: 12px; font-weight: 650; }
+#metrics [data-direction="up"] { color: #abefc4; }
+#metrics [data-direction="down"] { color: #ffbf9f; }
+#metrics .meter { height: 7px; width: 100%; box-shadow: none; background: #53645c; }
+#metrics .meter i { background: var(--level-color); transition: width .65s ease,background-color .5s; }
+#metrics [data-level="low"] { --level-color: #ff896d; }
+#metrics [data-level="medium"] { --level-color: #ffc25c; }
+#metrics [data-level="good"] { --level-color: #d2dc71; }
+#metrics [data-level="high"] { --level-color: #8dd397; }
+#metrics [data-level="full"] { --level-color: #55e6a9; }
+@media(prefers-reduced-motion: reduce) { #metrics .meter i { transition: none; } }
+
+#hotel-ledger {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px 10px;
+  width:100%; box-sizing:border-box; padding:6px 10px;
+  border-radius:12px; background:rgb(27 43 37 / 94%); color:white; text-shadow:none;
+}
+#hotel-ledger span { display:block; font-size:11px; line-height:1.25; }
+#hotel-ledger strong { font-size:16px; font-variant-numeric:tabular-nums; }
+#hotel-mail { grid-column:1 / -1; pointer-events:auto; color:#fff; background:#354f44;
+  border:1px solid #61776c; border-radius:6px; padding:4px 8px; font-size:12px; }
+#hotel-mail.has-mail { background:#ffe1a1; color:#30230c; }
+#guest-ledger article { border-top:1px solid #ffffff52; padding:12px 0; }
+#guest-ledger article h3 { margin:5px 0; }
+
+/* The front desk ledger and hotel condition share the sky above the roof. */
+#hotel-ledger {
+  width: max-content;
+  max-width: 100%;
+  grid-template-columns: auto auto auto;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 6px 12px;
+  color: #402f20;
+  background: linear-gradient(125deg,#fff8e7,#f2e4c6);
+  border: 1px solid #b99b69;
+  box-shadow: inset 0 0 0 2px #fff9,0 2px 8px #30231430;
+}
+#hotel-ledger > div {position: relative;}
+#hotel-ledger > div:has(#hotel-coins,#hotel-reviews) {padding-left: 29px;}
+#hotel-ledger > div:has(#hotel-coins,#hotel-reviews)::before {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  font: 23px/1 'Apple Color Emoji','Segoe UI Emoji',sans-serif;
+}
+#hotel-ledger > div:has(#hotel-coins)::before {content: '🪙' / '';}
+#hotel-ledger > div:has(#hotel-reviews)::before {content: '🌟' / '';}
+#hotel-ledger span {color:#59442d;font-weight:600;}
+#hotel-ledger strong {display:block;font-size:17px;line-height:1.1;}
+#hotel-mail {min-height:24px;border-radius:6px;}
+@media(min-width:980px) {
+  .below-scene:has(#hotel-ledger) {
+    display:block;top:calc(8px + env(safe-area-inset-top));left:0;right:0;width:100%;max-width:none;padding:0;
+    pointer-events:none;
+  }
+  #hotel-ledger {margin:0 auto;}
+  #metrics {position:absolute;right:72px;top:0;width:clamp(220px,22vw,310px);}
+}
+@media(max-width:979px) {
+  .below-scene:has(#hotel-ledger) {
+    display:flex;flex-direction:row-reverse;align-items:flex-start;justify-content:center;
+    top:calc(56px + env(safe-area-inset-top));left:8px;right:8px;width:auto;max-width:none;padding:0;gap:8px;
+  }
+  #metrics {width:min(36vw,270px);}
+  .season-line {top:calc(36px + env(safe-area-inset-top));}
+  .scene-scroll.zoomed:not(.place-view) .hotel {top:calc(140px + env(safe-area-inset-top));}
+}
+@media(max-width:620px) {
+  .below-scene:has(#hotel-ledger) {flex-direction:column;align-items:center;gap:3px;}
+  #hotel-ledger {order:-1;grid-template-columns:auto auto auto auto;gap:6px;padding:4px 6px;}
+  #hotel-ledger span {font-size:10px;}
+  #hotel-ledger strong {font-size:15px;}
+  #hotel-ledger > div:has(#hotel-coins,#hotel-reviews) {padding-left:21px;}
+  #hotel-ledger > div:has(#hotel-coins,#hotel-reviews)::before {font-size:18px;}
+  #hotel-mail {grid-column:auto;font-size:10px;padding:4px;}
+  #metrics {width:min(340px,100%);padding:4px 9px 5px;}
+  .scene-scroll.zoomed:not(.place-view) .hotel {top:calc(158px + env(safe-area-inset-top));height:calc(100dvh - 210px);}
+}
+
+#hotel-ledger #hotel-reviews {display:inline;}
+#hotel-ledger .review-site {font-size:10px;color:#59442d;}
+
+/* The bell in the hotel illustration is the reception control. */
+.hotel button.zone.reception {
+  z-index: 12; left: 24.4%; top: 74.7%; width: 2.9%; height: 3.6%;
+  min-width: 0; min-height: 0; padding: 0; transform: none;
+  border: 0; background: transparent; box-shadow: none;
+}
+.hotel .reception #queue {display:none;}
