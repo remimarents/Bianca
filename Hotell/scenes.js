@@ -34,45 +34,75 @@ function writer(identity){
 }
 // Feet on the foreground path, by the gate, on the lawn path and by the gazebo.
 const gardenVisitorSpots=[[820,410],[899,481],[975,329],[798,291]];
+const extraSpots={reception:[[155,524],[440,524],[112,532],[405,532]],dining:[[478,526],[735,524],[690,532],[505,534]],room:[[400,330],[560,330],[300,330],[650,330]]};
 function roomFloor(id){
  const column=(id-1)%3;
  return [[184,407,623][column],id<=3?208:322];
 }
 const cast={garden:['mia'],repair:['noah'],clean:['alma'],meal:['oliver'],arrival:['ella'],celebrate:['leo'],game:['mia','noah'],craft:['oliver'],dance:['ella','leo'],read:['noah'],pet:['mia'],rain:['alma'],rest:['mia'],talk:['deskstaff','maid']};
+// Garden walks: feet position and how far (and which way) the stroll goes.
+const walkSpots=[[792,306,75],[899,470,-70],[958,330,-75],[815,412,60]];
 function guestActivity(g,i,position){
  const home=g.room||i+1;
  const [x,y]=roomFloor(home);
- if(position===6)return {kind:'idle',place:'reception',at:[325,515]};
+ if(position===6)return {kind:'idle',place:'reception',at:[372,520]};
  if(position===1)return {kind:'sleep',place:'room-'+home,at:[x+9,y-13]};
  if(position===2)return {kind:'write',place:'room-'+home,at:[x+37,y]};
- if(position===3)return {kind:'walk',place:'garden',at:[792,306]};
+ if(position===3){const [wx,wy,dx]=walkSpots[i%walkSpots.length];return {kind:'walk',place:'garden',at:[wx,wy],dx};}
+ // Two café tables: 4 and 5 at the first, 7 and 8 at the second.
+ if(position===7||position===8)return {kind:position===7?'speak':'listen',place:'dining',at:[position===7?645:695,497]};
  return {kind:position===4?'speak':'listen',place:'dining',at:[position===4?538:600,515]};
 }
 // Norwegian hour of the day for a unix time in seconds.
 function osloHour(now){return Number(new Intl.DateTimeFormat('en-GB',{hour:'numeric',hour12:false,timeZone:'Europe/Oslo'}).format(new Date(now*1000)))%24}
-// Night: sleep. Breakfast and dinner: at the table. Evening: write in the room. Day: garden or writing, staggered per guest.
-// Only two seats per meal: one speaks, one listens. The rest keep to their rooms or the garden.
+function isNight(now){const h=osloHour(now);return h>=22||h<7;}
+// How dark the scene is: 0 by day, about .6 at night, with dawn and dusk in between.
+function darkness(now){const h=osloHour(now);return h>=22||h<6?.62:h<7?.45:h<8?.2:h<19?0:h<20?.12:h<21?.28:.45;}
+// Night: sleep. Meals: up to four guests at two tables. Evening and day: a mix of
+// writing, café, garden walks and the lobby, rotating every quarter hour so no two guests share a seat.
 function dailyRhythm(g,i,now){
- const h=osloHour(now);
+ const h=osloHour(now),turn=Math.floor(now/900),day=Math.floor(now/86400);
  if(h>=22||h<7)return guestActivity(g,i,1);
  const meal=(h>=7&&h<9)||(h>=17&&h<19);
- if(meal){
-  if(i===0)return guestActivity(g,i,4);
-  if(i===1)return guestActivity(g,i,5);
-  return guestActivity(g,i,2);
- }
- if(h>=19)return i%2?guestActivity(g,i,1):guestActivity(g,i,2);
- return Math.floor(now/900+i)%2?guestActivity(g,i,2):guestActivity(g,i,3);
+ const roles=meal?[4,5,7,8,2,2]:h>=19?[2,7,8,1,2,1]:[3,2,4,3,5,6];
+ return guestActivity(g,i,roles[(i+(meal?day:turn))%roles.length]);
 }
-function dailyFigure(kind,body,identity,guest){
+function dailyFigure(kind,body,identity,guest,activity={},now=0){
  if(kind==='sleep')return `<g class="realistic-character"><image href="asset.php?f=characters/${identity}-sleep.webp" x="-72" y="-35" width="88" height="42" preserveAspectRatio="none"/><animateTransform attributeName="transform" type="scale" values="1 1;1 1.008;1 1" dur="4.8s" repeatCount="indefinite"/></g>`;
  if(kind==='write')return writer(identity);
- if(kind==='walk')return `<g><animateTransform attributeName="transform" type="translate" values="0 0;55 -12;75 -11;46 0;0 0" keyTimes="0;.36;.49;.70;1" dur="21s" repeatCount="indefinite"/>
- <g><animateTransform attributeName="transform" type="scale" values="1 1;-1 1;1 1" keyTimes="0;.49;1" calcMode="discrete" dur="21s" repeatCount="indefinite"/>
+ if(kind==='walk'){
+  // Start the loop where the clock says, so a redraw does not jump the stroll back to its start.
+  const d=(activity.dx??75)/75,f=Math.sign(d)||1,t=`-${(now%21).toFixed(1)}s`;
+  return `<g><animateTransform attributeName="transform" type="translate" values="0 0;${55*d} -12;${75*d} -11;${46*d} 0;0 0" keyTimes="0;.36;.49;.70;1" begin="${t}" dur="21s" repeatCount="indefinite"/>
+ <g><animateTransform attributeName="transform" type="scale" values="${f} 1;${-f} 1;${f} 1" keyTimes="0;.49;1" calcMode="discrete" begin="${t}" dur="21s" repeatCount="indefinite"/>
  <g><animateTransform attributeName="transform" type="rotate" values="-1;1;-1" dur=".9s" repeatCount="indefinite"/>${frameStrip(identity+'-walk',164,240,4,49,70,.95)}${hit('guest',guest.id,guest.name)}</g></g></g>`;
+ }
  if(kind==='speak'||kind==='listen')return `<g transform="scale(${kind==='speak'?1.46:-1.46} 1.46)"><g>
- <animateTransform attributeName="transform" type="rotate" values="0;0;3;0;-1;0;0" keyTimes="0;.18;.25;.33;.41;.48;1" begin="${kind==='speak'?'0':'-3.5'}s" dur="7s" repeatCount="indefinite"/>${body}</g></g>`;
+ <animateTransform attributeName="transform" type="rotate" values="0;0;3;0;-1;0;0" keyTimes="0;.18;.25;.33;.41;.48;1" begin="-${((now+(kind==='speak'?0:3.5))%7).toFixed(1)}s" dur="7s" repeatCount="indefinite"/>${body}</g></g>`;
  return body;
+}
+// A guest on the phone holds a handset that rings.
+function phoneInHand(){return `<g class="handset" transform="translate(6 -58)"><text font-size="10" text-anchor="middle">📞</text><animateTransform attributeName="transform" type="rotate" values="-12;12;-12" dur=".35s" repeatCount="indefinite" additive="sum"/></g>`;}
+// A short greeting when one of the girls arrives where the guest is.
+function hello(){return `<g class="hello" transform="translate(0 -84)"><rect x="-15" y="-10" width="30" height="13" rx="6.5"/><text text-anchor="middle" y="0">Hei!</text><set attributeName="display" to="none" begin="6s" fill="freeze"/></g>`;}
+// Fade a figure in when it changes floor, instead of popping into place.
+function arrival(previous,[x,y],i){
+ const same=previous&&Math.abs(previous[1]-y)<12;
+ const o=same?previous:[x,y];
+ const moved=previous&&(Math.abs(previous[0]-x)>2||Math.abs(previous[1]-y)>2);
+ return `<animateMotion dur="${2+i*.25}s" path="M${o[0]},${o[1]} Q${o[0]},${y} ${x},${y}" fill="freeze"/>`+(moved&&!same?'<animate attributeName="opacity" values="0;1" dur=".9s" fill="freeze"/>':'');
+}
+// Night light: the whole scene darkens, the outside more than the lit interior, and lamps glow.
+const lamps=[[90,164],[319,164],[531,164],[90,273],[319,277],[531,274],[221,400],[348,384],[588,391],[625,391],[663,391],[47,389],[741,389],[803,424],[949,424],[949,340]];
+function nightLight(now){
+ const d=darkness(now);
+ if(!d)return '';
+ const warm=d<.3?`<rect width="1000" height="563" fill="#ff9d5c" opacity="${(.14-d/4).toFixed(2)}" style="mix-blend-mode:soft-light"/>`:'';
+ return `<g class="daylight" pointer-events="none" aria-hidden="true"><defs><radialGradient id="lamp-glow"><stop offset="0" stop-color="#ffd890" stop-opacity=".95"/><stop offset=".45" stop-color="#ffc46a" stop-opacity=".35"/><stop offset="1" stop-color="#ffb35a" stop-opacity="0"/></radialGradient></defs>
+ ${warm}<rect width="1000" height="563" fill="#1c2452" opacity="${(d*.62).toFixed(2)}" style="mix-blend-mode:multiply"/>
+ <filter id="night-soft" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="9"/></filter>
+ <path d="M-40 -40H1040V603H-40Z M66 120H746V528H66Z" fill-rule="evenodd" fill="#141c45" opacity="${(d*.55).toFixed(2)}" filter="url(#night-soft)" style="mix-blend-mode:multiply"/>
+ <g style="mix-blend-mode:screen" opacity="${Math.min(1,d*1.6).toFixed(2)}">${lamps.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="34" fill="url(#lamp-glow)"/>`).join('')}</g></g>`;
 }
 
 const girlColors={bianca:'purple',rebecca:'blue',leandra:'green'};
@@ -105,6 +135,20 @@ function atLobbyScale(place,content){
  return ['reception','desk','phone'].includes(place)?`<g transform="scale(1.58)">${content}</g>`:content;
 }
 const patrolStops=['reception','room-4','room-5','room-6','room-3','room-2','room-1','dining','garden'];
+// The girls are children: a little smaller than the adult guests at the same depth.
+// The lobby floor is drawn closer to the viewer than the rooms and the garden.
+function crewScale([x,y]){return x>750?.9:y>415?1.42:.92;}
+// What she does once she gets there.
+function kindAt(place){return place?.startsWith('room-')?'clean':place==='dining'?'meal':place==='garden'?'garden':'talk';}
+// Outside the playing day the girls keep a calm rhythm of their own: reading, a snack,
+// the garden and the desk, a quarter hour each. At night only girls who are online are shown.
+const restSpots=['reception','dining','garden','reception'],restKinds=['read','meal','garden','talk'];
+function crewRhythm(s,id,now){
+ const girl=(s.players||[]).find(p=>p.id===id);
+ if(isNight(now)&&!girl?.online)return {hidden:true};
+ const index=Math.max(0,Object.keys(homes).indexOf(id)),turn=Math.floor(now/900),slot=(turn+index)%4;
+ return {mode:'rhythm',kind:restKinds[slot],to:restSpots[slot],from:restSpots[(slot+3)%4],at:turn*900};
+}
 const landings=[[425,511],[382,329],[425,215]];
 function crewJourney(origin,destination){
  const points=[origin];
@@ -125,7 +169,7 @@ function crewJourney(origin,destination){
 function travelTime(from,to,id){return crewJourney(deskPoint(from,id),deskPoint(to,id)).duration;}
 const visitDurations=new Map();
 function crewPlan(s,id,now){
- if(s.phase!=='day')return null;
+ if(s.phase!=='day')return crewRhythm(s,id,now);
  const duty=s.duties?.[id];
  const firstVisit=duty?travelTime(duty.from,duty.to,id)+8:0;
  const returns=duty&&duty.finishedAt>=duty.at+firstVisit;
@@ -139,15 +183,20 @@ function crewPlan(s,id,now){
  }
  const request=(s.tasks||[]).find(t=>!t.done&&!t.owner&&t.request?.girl===id&&
    (t.request.channel==='visit'||!t.request.answeredBy));
+ // At night a girl who is not playing is home asleep, unless a guest is waiting for her.
+ if(isNight(now)&&!request&&!(s.players||[]).find(p=>p.id===id)?.online)return {hidden:true};
  const start=Math.max(s.event?.activityStartedAt??now,end);
  if(request){
   const to=request.request.channel==='phone'?'phone':'reception';
   return {to,from:duty?.to||'desk',at:Math.max(start,request.request.at),
    mode:to==='phone'?'ringing':'meeting',kind:'talk',task:request.id};
  }
- const startIndex=patrolStops.indexOf(duty?.to);
+ // Rooms with a guest are private: the patrol tidies only free rooms and the shared spaces.
+ const occupied=new Set((s.guests||[]).map(g=>'room-'+g.room));
+ const route=patrolStops.filter(p=>!occupied.has(p));
+ const startIndex=route.indexOf(duty?.to);
  const offset=startIndex>=0?startIndex+1:Math.max(0,Object.keys(homes).indexOf(id))*3;
- const stops=patrolStops.map((_,i)=>patrolStops[(i+offset)%patrolStops.length]);
+ const stops=route.map((_,i)=>route[(i+offset)%route.length]);
  let from=duty?.to||'desk',at=start;
  const first=travelTime(from,stops[0],id)+7;
  if(now>=at+first){
@@ -158,15 +207,16 @@ function crewPlan(s,id,now){
  }
  for(const to of stops){
   const next=at+travelTime(from,to,id)+7;
-  if(now<next)return {mode:'patrol',kind:'talk',from,to,at};
+  if(now<next)return {mode:'patrol',kind:kindAt(to),from,to,at};
   from=to;at=next;
  }
 
 }
 function sceneClockKey(s,time){
  const now=s.paused?(s.mailPauseAt??time):time;
- return [routineStep(s,now),s.phase==='day'?'':'rhythm:'+Math.floor(now/900)+':'+osloHour(now),...(s.players||[]).map(g=>{
+ return [routineStep(s,now),'rhythm:'+Math.floor(now/900)+':'+osloHour(now),...(s.players||[]).map(g=>{
   const plan=crewPlan(s,g.id,now);
+  if(plan?.hidden)return 'hidden';
   return plan?[plan.mode||plan.kind,plan.to,plan.at,now-plan.at<(crewOrigins.get(g.id)?.key===crewKey(plan)?crewOrigins.get(g.id).journey.duration:travelTime(plan.from,plan.to,g.id))].join('/'):'';}
  )].join('|');
 }
@@ -191,7 +241,7 @@ function teamFigure(girl,duty,now){
  const age=Math.max(0,now-(duty?.at||0));
  const walk=!!duty&&age<last.journey.duration&&(x!==ox||y!==oy)&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
  const name={bianca:'Bianca',leandra:'Leandra',rebecca:'Rebecca'}[id];
- let movement='',figure=girlImage(id,pose);
+ let movement='',figure=girlImage(id,pose),sizing='';
  if(walk){
   const {points,duration}=last.journey;
   const path=points.map(([px,py],i)=>(i?'L':'M')+(px-x)+' '+(py-y)).join(' ');
@@ -201,6 +251,8 @@ function teamFigure(girl,duty,now){
   const total=lengths.reduce((sum,n)=>sum+n,0);
   let distance=0;
   const times=lengths.map(n=>{const t=distance/total;distance+=n;return t;});
+  // Shrink or grow smoothly on the stairs, so she matches the floor she is on.
+  sizing=`<animateTransform attributeName="transform" type="scale" values="${points.map(p=>crewScale(p).toFixed(3)).join(';')}" keyTimes="${times.concat(1).join(';')}" begin="-${age}s" dur="${duration}s" fill="freeze"/>`;
   const directions=lengths.map((_,i)=>points[i+1][0]<points[i][0]?'-1 1':'1 1');
   const facing=`<animateTransform attributeName="transform" type="scale" calcMode="discrete" values="${directions.concat(directions.at(-1)).join(';')}" keyTimes="${times.concat(1).join(';')}" begin="-${age}s" dur="${duration}s" fill="freeze"/>`;
   figure=`<g>${facing}<set attributeName="display" to="none" begin="${remaining}s" fill="freeze"/>
@@ -208,7 +260,7 @@ function teamFigure(girl,duty,now){
    <g>${girlImage(id,'walk2')}<animate attributeName="opacity" values="0;1" calcMode="discrete" dur=".65s" repeatCount="indefinite"/></g></g>
    <g display="none"><set attributeName="display" to="inline" begin="${remaining}s" fill="freeze"/>${figure}</g>`;
  }
- return `<g class="crew-actor" data-depth="${y}" data-girl="${id}" data-crew-place="${duty?.to||'desk'}" data-mode="${duty?.mode||'duty'}" data-arrival="${walk?duty.at+last.journey.duration:now}" data-walking="${walk}" data-pose="${pose}" transform="translate(${x} ${y})"><g>${movement}<g transform="scale(1.53)">${figure}${hit('girl',id,name,-23,-72,46,84)}</g>${badge(0,8,name)}</g></g>`;
+ return `<g class="crew-actor" data-depth="${y}" data-girl="${id}" data-crew-place="${duty?.to||'desk'}" data-mode="${duty?.mode||'duty'}" data-arrival="${walk?duty.at+last.journey.duration:now}" data-walking="${walk}" data-pose="${pose}" transform="translate(${x} ${y})"><g>${movement}<g transform="scale(${crewScale([x,y])})">${sizing}${figure}${hit('girl',id,name,-23,-72,46,84)}</g>${badge(0,8,name)}</g></g>`;
 }
 
 // Each visit has time to talk, walk away from the chairs and do something elsewhere.
@@ -222,7 +274,13 @@ function routineStep(s,now){
  return Math.floor(elapsed/30)*3+(within<18?0:within<23?1:2);
 }
 function update(s,now=Math.floor(Date.now()/1000)){if(!svg){svg=document.createElementNS(NS,'svg');svg.classList.add('hotel-scenes');svg.setAttribute('viewBox','0 0 1000 563');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('role','group');document.querySelector('.hotel').append(svg);document.addEventListener('visibilitychange',()=>pause(current));matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',()=>pause(current));}const newEvent=current?.event?.id!==s.event?.id;current=s;const beat=routineStep(s,now),step=Math.floor(beat/3),diningPhase=beat%3;const v=select(s);const kind=kinds.has(v.kind)?v.kind:'talk',zone=kind==='garden'?zones.garden:zones[v.zone]||zones.reception;const next=[sceneClockKey(s,now),s.season,s.day,s.encounter,s.phase,s.event?.chosen,kind,v.zone,JSON.stringify(s.duties),JSON.stringify(s.guests?.map(g=>[g.id,g.name,g.room])),s.players?.map(p=>p.online).join(','),JSON.stringify((s.tasks||[]).map(t=>[t.owner,t.request])),(s.tasks||[]).filter(t=>t.done).map(t=>t.id).join(',')].join(':');if(next===key){pause(s);return}const origins=Object.fromEntries([...svg.querySelectorAll('.scene-actor')].map(el=>{const m=svg.getCTM().inverse().multiply(el.getCTM());return [el.dataset.guest,[m.e,m.f]]}));key=next;svg.dataset.kind=kind;svg.dataset.zone=kind==='garden'?'garden':v.zone;svg.dataset.resolved=String(!!s.event?.resolved);svg.setAttribute('aria-label',(s.event?.title||'Gjester på hotellet')+(s.event?.resolved?' – '+(s.event.choices?.find(c=>c.id===s.event.chosen)?.label||''):''));
-let html='';if(s.phase==='day'){
+let html='';
+ const time=s.paused?(s.mailPauseAt??now):now;
+ const nightNow=isNight(now),clockRules=nightNow||osloHour(now)>=19;
+ const plans=Object.fromEntries((s.players||[]).map(p=>[p.id,crewPlan(s,p.id,time)]));
+ // Places a girl has just reached: the guests there greet her.
+ const greeted=new Set(Object.entries(plans).filter(([id,p])=>{if(!p||p.hidden||!p.to)return false;const a=time-p.at-travelTime(p.from,p.to,id);return a>=0&&a<8;}).map(([,p])=>p.to==='desk'||p.to==='phone'?'reception':p.to));
+ if(s.phase==='day'){
  const weather=kind==='rain';if(weather)html+=`<g class="rain" stroke="#d3e7fa" stroke-width=".55" opacity=".44">${Array.from({length:26},(_,i)=>`<path style="animation-delay:-${i*.13}s" d="M${775+i*8} ${230+(i%5)*21}l-2 6"/>`).join('')}</g>`;
  const guests=s.guests||[];
  const byName=new Map(guests.map(g=>[g.name.toLowerCase(),g]));
@@ -230,7 +288,8 @@ let html='';if(s.phase==='day'){
  const eventKind=kind==='pet'&&s.event?.sourceId==='hund'&&!window.hotelCharacters.extras(s.event,v).includes('dog')?'talk':kind;
  const members=cast[eventKind];
  const guestsInScene=new Set();
- if(step===0&&members.every(id=>['deskstaff','maid'].includes(id)||(byName.has(id)&&!requestFor(byName.get(id))))){
+ // The event's own scene plays by day; at night the hotel sleeps, while the choice waits.
+ if(step===0&&!nightNow&&members.every(id=>['deskstaff','maid'].includes(id)||(byName.has(id)&&!requestFor(byName.get(id))))){
   const home=byName.get(members[0])?.room||1;
   const place=kind==='garden'?'garden':v.zone==='room'?'room-'+home:v.zone||'reception';
   const [rx,ry]=roomFloor(home);
@@ -255,8 +314,9 @@ let html='';if(s.phase==='day'){
   const slot=rotated.indexOf(g);
   const seatStart=Math.min(3,rotated.length-2);
   const atTable=slot>=0&&seatStart>=0&&slot>=seatStart&&slot<seatStart+2;
-  const activity=guestActivity(g,i,atTable?4+slot-seatStart:slot+1);
-  if(activity.kind==='speak'||activity.kind==='listen'){
+  // Evening and night follow the clock, as outside the playing day. Calls and visits still come first.
+  const activity=clockRules&&!request?dailyRhythm(g,i,now):guestActivity(g,i,atTable?4+slot-seatStart:slot+1);
+  if(!(clockRules&&!request)&&(activity.kind==='speak'||activity.kind==='listen')){
    const left=activity.kind==='speak';
    if(diningPhase===1){
     activity.kind='leaveTable';
@@ -265,7 +325,7 @@ let html='';if(s.phase==='day'){
     Object.assign(activity,guestActivity(g,i,left?2:1));
    }
   }
-  if(g===gardenWalk&&!request)Object.assign(activity,{kind:'walk',place:'garden',at:[800,323]});
+  if(g===gardenWalk&&!request&&!clockRules)Object.assign(activity,{kind:'walk',place:'garden',at:[800,323],dx:75});
   if(visiting){
    const recipient=request.request.girl;
    const dest=crewPlan(s,recipient,s.paused?(s.mailPauseAt??now):now)?.to||'desk';
@@ -283,7 +343,11 @@ let html='';if(s.phase==='day'){
    ? `<g class="realistic-character" data-character="${outfit}"><image href="asset.php?f=characters/${outfit}-seated.webp" x="-28" y="-84" width="56" height="84" preserveAspectRatio="xMidYMax meet"/></g>`
    : person(i,activity.kind,g.mood,outfit,g.name);
   let motion=`<animateMotion dur="${2+i*.25}s" path="M${origin[0]},${origin[1]} Q${origin[0]},${y} ${x},${y}" fill="freeze"/>`;
-  let pose=dailyFigure(activity.kind,figure,outfit,g);
+  // Changing floor: fade in rather than pop into place.
+  if(previous&&Math.abs(previous[1]-y)>=12&&!leavingPots)motion+='<animate attributeName="opacity" values="0;1" dur=".9s" fill="freeze"/>';
+  let pose=dailyFigure(activity.kind,figure,outfit,g,activity,now);
+  if(calling)pose+=phoneInHand();
+  if(greeted.has(activity.place)&&!['sleep','walk'].includes(activity.kind)&&!calling&&!visiting)pose+=hello();
   if(activity.kind==='leaveTable'){
    const chair=x===456?538:600;
    const age=routineClock(s,now)%30-18;
@@ -293,13 +357,12 @@ let html='';if(s.phase==='day'){
   html+=`<g class="scene-actor" data-depth="${y}" data-guest="${i}" data-place="${activity.place}" data-activity="${activity.kind}">
    ${motion}${atLobbyScale(activity.place,pose+(visiting?badge(0,-76,'Spørsmål'):calling?badge(0,-76,'Ringer'):'')+guestHit(g,activity.kind,kind))}</g>`;
  });
- const additions=[...window.hotelCharacters.extras(s.event,v)];
- for(const t of (s.tasks||[])){const tv=t.choices?.find(c=>c.id===t.chosen)?.visual||t.visual||{};for(const id of window.hotelCharacters.extras(t,tv))if(!additions.includes(id))additions.push(id);}
+ const additions=nightNow?[]:[...window.hotelCharacters.extras(s.event,v)];
+ if(!nightNow)for(const t of (s.tasks||[])){const tv=t.choices?.find(c=>c.id===t.chosen)?.visual||t.visual||{};for(const id of window.hotelCharacters.extras(t,tv))if(!additions.includes(id))additions.push(id);}
  additions.filter(id=>!(id==='dog'&&kind==='pet')&&!(id==='technician'&&kind==='repair')).slice(0,4).forEach((id,i)=>{const accessible=id.startsWith('wheelchair');const at=accessible&&v.zone==='room'?zones.reception:zone;const place=at===zones.reception?'reception':kind==='garden'?'garden':v.zone;
- const [x,y]=place==='garden'?gardenVisitorSpots[i]:[
-  accessible?at[0]+110:Math.min(940,Math.max(70,at[0]+(i%2?100:-100)*(additions.some(a=>a.startsWith('wheelchair'))?-1:1))),
-  at[1]-24+Math.floor(i/2)*12
- ];
+ // Free floor spots per area, so visitors do not land on furniture or on each other.
+ const list=place==='garden'?gardenVisitorSpots:extraSpots[place]||extraSpots.reception;
+ const [x,y]=list[i%list.length];
  html+=`<g class="scene-extra" data-place="${place}" data-depth="${y}" transform="translate(${x} ${y})">${atLobbyScale(place,window.hotelCharacters.sprite(id,kind)+hit('visitor',id,'Vis status'))}</g>`;});
 
 }else{
@@ -312,22 +375,26 @@ let html='';if(s.phase==='day'){
    ? `<g class="realistic-character" data-character="${outfit}"><image href="asset.php?f=characters/${outfit}-seated.webp" x="-28" y="-84" width="56" height="84" preserveAspectRatio="xMidYMax meet"/></g>`
    : person(i,activity.kind,g.mood,outfit,g.name);
   const [x,y]=activity.at;
-  html+=`<g class="scene-actor" data-depth="${y}" data-guest="${i}" data-place="${activity.place}" data-activity="${activity.kind}" transform="translate(${x} ${y})">${atLobbyScale(activity.place,dailyFigure(activity.kind,figure,outfit,g)+guestHit(g,activity.kind,'rest'))}</g>`;
+  const pose=dailyFigure(activity.kind,figure,outfit,g,activity,now)+(greeted.has(activity.place)&&!['sleep','walk'].includes(activity.kind)?hello():'');
+  html+=`<g class="scene-actor" data-depth="${y}" data-guest="${i}" data-place="${activity.place}" data-activity="${activity.kind}">${arrival(origins[i],[x,y],i)}${atLobbyScale(activity.place,pose+guestHit(g,activity.kind,'rest'))}</g>`;
  }
 }
  for(const girl of s.players||[]){
-  {const time=s.paused?(s.mailPauseAt??now):now;html+=teamFigure(girl,crewPlan(s,girl.id,time),time);}
+  if(!plans[girl.id]?.hidden)html+=teamFigure(girl,plans[girl.id],time);
  }
  const ringing=s.phase==='day'&&s.tasks?.some(t=>!t.done&&t.request?.channel==='phone'&&!t.request.answeredBy);
- html+=`<g class="desk-phone ${ringing?'ringing':''}" data-depth="488" transform="translate(294 439)"><image x="-15" y="-17" width="30" height="18" href="asset.php?f=crew/telephone.webp"/>${ringing?badge(0,-20,'Det ringer'):''}</g>`;
+ // The phone sits on the counter in front of whoever answers it, and its badge stays readable.
+ html+=`<g class="desk-phone ${ringing?'ringing':''}" data-depth="488" transform="translate(294 439)"><image x="-20" y="-23" width="40" height="24" href="asset.php?f=crew/telephone.webp"/></g>`;
+ if(ringing)html+=`<g class="phone-badge" data-depth="9999" transform="translate(288 409)">${badge(0,0,'Det ringer')}</g>`;
  svg.innerHTML=html;
  // Distant guests pass behind foreground work and furniture.
  const layers=[...svg.children].filter(el=>el.hasAttribute('data-depth'));
  layers.sort((a,b)=>Number(a.dataset.depth)-Number(b.dataset.depth));
  svg.append(...layers);
+ svg.insertAdjacentHTML('beforeend',nightLight(now));
  // Keep the handset operable when a guest stands in front of the counter.
  const phone=svg.querySelector('.desk-phone');
- svg.insertAdjacentHTML('beforeend',`<g class="phone-control" transform="${phone.getAttribute('transform')}">${hit('phone','desk','Telefonen på resepsjonsdisken',-16,-19,32,21)}</g>`);
+ svg.insertAdjacentHTML('beforeend',`<g class="phone-control" transform="${phone.getAttribute('transform')}">${hit('phone','desk','Telefonen på resepsjonsdisken',-21,-25,42,27)}</g>`);
  svg.setCurrentTime(0);pause(s);const scroll=document.querySelector('.scene-scroll');if(newEvent&&s.phase==='day'&&!scroll?.dataset.focus&&scroll?.classList.contains('zoomed'))scroll.scrollTo({left:zone[0]/1000*svg.clientWidth-scroll.clientWidth/2,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});}
 function pause(s){if(!svg)return;if(matchMedia('(prefers-reduced-motion: reduce)').matches){svg.setCurrentTime(15);svg.pauseAnimations();svg.classList.add('scene-stopped')}else if(document.hidden||s?.paused){svg.pauseAnimations();svg.classList.add('scene-stopped')}else{svg.unpauseAnimations();svg.classList.remove('scene-stopped')}}
 function figureFor(type,id){

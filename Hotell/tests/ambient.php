@@ -75,6 +75,9 @@ check(!sceneComplete($solved),'Scene waits until the call is solved');
 $solved['tasks'][0]['done']=true;check(sceneComplete($solved),'Scene completes once the call is solved');
 $pz=$c;$pz['paused']=true;$pz['ambientCallAt']=0;$pz['tasks']=[];
 check(!ambientCall($pz,$now+7200,1),'Paused game: no calls');
+$pt=$c;$pt['tasks']=[];$pt['ambientCallAt']=0;
+check(!ambientCall($pt,$now+14*3600,1),'No calls at night (23:00 Oslo)');
+check(ambientCall($pt,$now+2*3600,1),'Calls again by day (11:00 Oslo)');
 $pn=$c;$pn['phase']='planning';$pn['tasks']=[];$pn['ambientCallAt']=0;
 check(!ambientCall($pn,$now+7200,1),'Only during the day');
 

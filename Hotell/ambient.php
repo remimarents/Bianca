@@ -81,6 +81,11 @@ function ambientCall(array &$s, int $now, int $odds = 10): bool {
     if (($s['phase'] ?? '') !== 'day' || !empty($s['paused']) || empty($s['guests']) || empty($s['players'])) {
         return false;
     }
+    // Guests sleep between 22 and 07 Norwegian time, so nobody rings at night.
+    $hour = (int)(new DateTimeImmutable('@'.$now))->setTimezone(new DateTimeZone('Europe/Oslo'))->format('G');
+    if ($hour >= 22 || $hour < 7) {
+        return false;
+    }
     if (($s['ambientCallAt'] ?? 0) > $now - AMBIENT_CALL_GAP_SECONDS) {
         return false;
     }
