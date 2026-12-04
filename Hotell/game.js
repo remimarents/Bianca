@@ -263,7 +263,7 @@ function personCard(type,id){
   open('<h2>Resepsjonstelefonen</h2><p>Ingen innkommende anrop.</p>');return;
  }
  visiblePerson={type,id};
- let name='',activity='',location='',image='',mood=null,task=null;
+ let name='',activity='',location='',image='',mood=null,task=null,bubble=null;
  if(type==='girl'){
   name=playerName(id);const duty=state.phase==='day'&&state.duties?.[id];
   image='crew/'+({bianca:'purple',rebecca:'blue',leandra:'green'}[id])+'-talk.webp';
@@ -278,7 +278,7 @@ function personCard(type,id){
  }else{
   const guest=state.guests.find(g=>String(g.id)===String(id)||g.name.toLowerCase()===id);
   if(guest){
-   name=guest.name;image='characters/'+name.toLowerCase()+'.webp';mood=guest.mood;
+   name=guest.name;image='characters/'+name.toLowerCase()+'.webp';mood=guest.mood;bubble=guest.bubble||null;
    const actor=window.hotelScenes.figureFor('guest',guest.id);
    location=placeLabel(actor?.dataset.place);
    task=state.tasks?.find(t=>!t.done&&t.request?.guest===guest.id);
@@ -291,6 +291,7 @@ function personCard(type,id){
   }
  }
  open(`<div class="person-card">${image?`<img alt="" src="asset.php?f=${esc(image)}">`: ''}<div><span class="eyebrow">${esc(location)}</span><h2>${esc(name)}</h2><p>${esc(activity)}</p>
+ ${bubble?`<blockquote class="guest-quote">«${esc(bubble)}»</blockquote>`:''}
  ${mood===null?'':`<strong>${mood>=70?'Fornøyd':mood<45?'Misfornøyd':'Ganske fornøyd'} · ${mood} av 100</strong><meter min="0" max="100" value="${mood}" aria-label="Gjestens tilfredshet"></meter>`}
  ${task?`<button class="primary" ${pendingPhone(task)?'data-go-desk="1"':'data-task="'+esc(task.id)+'"'}>${pendingPhone(task)?'Gå til resepsjonen':'Se oppgaven'}</button>`:''}</div></div>`);
 }
@@ -380,7 +381,7 @@ function renderDayTrack(s){
  [...segments.children].forEach((segment,i)=>{segment.className=i<done?'done':i===done?'current':'';});
  segments.setAttribute('aria-valuenow',done);
  segments.setAttribute('aria-valuetext',done+' av 12 deler fullført');
- $('#day-caption').textContent=done===12?'Dagen er ferdig':'Del '+(done+1)+' av 12';
+ $('#day-caption').textContent=done===12?'Dagen er ferdig':'Del '+(done+1)+' av 12'+(state.tasks?.some(pendingPhone)?' · Telefonen ringer, svar først':'');
 }
 function render(){if(!state||!me)return;const s=state;$('#active-player').textContent='Du spiller som '+me.name;document.body.dataset.phase=s.phase;$('#hotel-name').textContent=s.hotelName||'Hotellet vårt';document.title=s.hotelName||'Hotellet vårt';$('.brand').setAttribute('aria-label',s.hotelName||'Hotellet vårt');$('#season').textContent=`Sesong ${s.season} · ${s.day?'Dag '+s.day+' av 5':'Før åpning'}`;renderDayTrack(s);$('#phase-label').textContent={planning:'PLANLEGG SESONGEN',day:'HOTELLET ER ÅPENT',evening:'KVELD PÅ HOTELLET',finished:'SESONGEN ER FERDIG'}[s.phase];$('#scene-title').textContent={planning:'Hvilket hotell vil dere lage?',day:`${s.hotelName||'Hotellet vårt'} · Dag ${s.day}`,evening:'En ny dag venter.',finished:'Sesongen er ferdig'}[s.phase];
 const sceneTime=Math.floor((Date.now()+offset)/1000);

@@ -335,3 +335,28 @@ body.glass-hotel #dialog .newspaper li small { font-size: 14px; color: #373733; 
 @media(max-width:979px){
   #day-track {flex:none;white-space:nowrap;}
 }
+
+/* Review fixes: legible header, less overlap, calmer overlays, visible room numbers, larger status. */
+.guest-quote{font:italic 14px Georgia,serif;background:#fff8e6;border-left:3px solid #d59175;border-radius:10px;padding:8px 11px;margin:10px 0;line-height:1.45;color:#4e5e4f}
+@media(max-width:700px){
+ .scene-titlebar{display:none}
+ .season-line{color:#264c43;text-shadow:0 1px 2px #fffc}
+ .scene-nav #sheet-toggle{background:transparent;color:inherit;box-shadow:none}
+ body:has(.game-sheet:not(.collapsed)) .scene-nav #sheet-toggle{background:#386b54;color:#fff}
+ .hotel .room-number,.scene-scroll.zoomed .hotel .room-number{display:block!important}
+ .metric{padding:9px 10px}
+ .metric-label{font-size:10px}
+ .metric b{font-size:14px}
+ #hotel-actions .task-chip{padding:5px 9px}
+ #hotel-actions .task-chip small{display:none}
+ body[data-phase="day"] .workbench{padding:5px 10px;font-size:10px;max-width:72%;margin:0 auto}
+ .season-line{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;gap:6px;padding-top:6px}
+ #day-segments{display:none}
+ #day-caption{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px}
+ #connection,#active-player{display:none}
+ #event-peek{font-size:10px;padding:6px 10px;max-width:72%;margin:0 auto;white-space:normal;line-height:1.25}
+ .topbar button{width:30px;height:30px;min-width:30px;border-radius:50%;padding:0;font-size:14px;display:grid;place-items:center}
+ .scene-nav #sheet-toggle{color:#fff}
+ body:has(.game-sheet:not(.collapsed)) .scene-nav #sheet-toggle{color:#fff}
+}
+@media(min-width:701px){#sound-on{position:fixed;top:84px;right:22px;z-index:6}}
