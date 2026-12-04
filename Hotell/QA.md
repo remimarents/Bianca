@@ -46,10 +46,6 @@ Sesongprøvene bruker forkortet tid bare på servermerkede QA-hoteller. De bevis
 
 PHP-syntaks for help.php/index.php og JavaScript-syntaks bestått. `tests/help.cjs` bestod mot live HTTPS: offentlig og innlogget hjelp, utvidbare sesong-/samarbeidsavsnitt, åpne/lukke hjelp før invitasjonsaktivering, fokus tilbake til spørsmålstegnet, 320/390/1440 px og ingen JavaScript-feil. Mobil- og skrivebordsbilder inspisert. Første test navigerte fra samme URL til bare et nytt fragment, uten å laste invitasjonssiden på nytt; testen ble rettet til en ny sidenavigasjon før invitasjonen åpnes. Det er en testrettelse.
 
-## Bursdagsnedtelling
-
-`tests/countdown.cjs` bestått mot publisert side med kontrollert klokke og amerikansk enhetstidssone: korrekt antall dager/timer/minutter, minuttene før norsk midnatt 3. desember 2026, selve åpningen og tiden etterpå. Teller skjules ved åpning og blir aldri negativ. 320×568, 390×844 og 1440×900 har ingen horisontal overflyt eller overlapp mellom nedtelling og inngangspanel. Mobilbildet er inspisert. Nedtellingen endrer ikke tilgang eller invitasjoner.
-
 ## 17. november: fremdriftsstyrte sesonger og flere enheter
 
 Publisert ny motor med fem dager à 12 deler; ingen veggklokkefrist. Bankene inneholder 150 selvstendige hendelser, 20 historier med tre kapitler og 60 serviceoppgaver. Fortellingene har betingede oppfølginger. Dekkhistorikk og hotellfremdrift beholdes mellom sesonger. Alle aktive spillere får avgi stemme før flertall avgjør. Pause, serviceansvar, mulighet for overtakelse, «klar for neste del» og faktiske beslutninger i avisen er implementert.

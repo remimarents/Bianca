@@ -1971,9 +1971,6 @@ dialog {
 dialog .choice {
   min-height: 48px;
 }
-body[data-phase="day"] .opening-countdown {
-  display: none;
-}
 .device-code {
   display: block;
   font:
@@ -2671,13 +2668,6 @@ body[data-phase="day"] .game-sheet {
 .hotel-name-label input {
   background: #fffaf0cc;
   color: #264c43;
-}
-.game-sheet .opening-countdown {
-  background: 0 0;
-  color: #fff;
-}
-.game-sheet .opening-countdown :is(h2, p, span, b, em) {
-  color: inherit;
 }
 @media (min-width: 701px) {
   .below-scene {

@@ -27,7 +27,7 @@ if __name__=='__main__':
  for f in ['events.json','stories.json','tasks.json']:upload(private+'/assets',f,(ROOT/'content'/f).read_bytes())
  for f in ['afterstay.php','service.php','journey.php','devices.php']:upload(public+'/hotell',f,(ROOT/f).read_bytes())
  for f in ['dining.m4a','characters.js','scenes.js','game.js','style.css','hotel.jpg']:upload(private+'/assets',f,(ROOT/f).read_bytes())
- for f in ['core.php','api.php','asset.php','help.php','index.php','owner.php','pwa.js','sw.js','manifest.webmanifest','manifest.php','countdown.js','countdown.css','landing.css','landing.js']:upload(public+'/hotell',f,(ROOT/f).read_bytes())
+ for f in ['core.php','api.php','asset.php','help.php','index.php','owner.php','pwa.js','sw.js','manifest.webmanifest','manifest.php','landing.css','landing.js']:upload(public+'/hotell',f,(ROOT/f).read_bytes())
  for f in ['icon-180.png','icon-192.png','icon-512.png']:upload(public+'/hotell/icons',f,(ROOT/'icons'/f).read_bytes())
  folder(private+'/assets','characters')
  for f in sorted((ROOT/'characters').glob('*.webp')):upload(private+'/assets/characters',f.name,f.read_bytes())
