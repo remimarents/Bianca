@@ -360,3 +360,9 @@ body.glass-hotel #dialog .newspaper li small { font-size: 14px; color: #373733; 
  body:has(.game-sheet:not(.collapsed)) .scene-nav #sheet-toggle{color:#fff}
 }
 @media(min-width:701px){#sound-on{position:fixed;top:84px;right:22px;z-index:6}}
+/* Mobil: telefon- og hendelsesbanner flyttes til takområdet, bort fra kafé og resepsjon. */
+@media(max-width:700px){
+ #hotel-actions{top:176px;bottom:auto;transform:translateX(-50%);gap:6px}
+ #hotel-actions .task-chip{min-height:34px;font-size:11px}
+}
+@media(max-width:700px){#hotel-actions .event-peek{padding:5px 9px;font-size:9.5px;max-width:62%}}
