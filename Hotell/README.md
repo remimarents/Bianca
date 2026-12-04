@@ -4,7 +4,7 @@ Privat samarbeidsspill på https://biancanoor.no/hotell/ for Bianca, Leandra og 
 
 ## Spill
 
-Seks innredbare rom, resepsjon, frokostkrok, hage og bassengplass. En sesong har fem dager med 12 deler hver: fire om morgenen, fire om ettermiddagen og fire om kvelden. Hver dag har ni enkeltstående hendelser og en historie i tre kapitler. Ingen klokke avslutter dagen. Neste del krever valgt løsning, ferdige serviceoppgaver og at alle tilstedeværende er klare. Pause lagres på serveren, og fravær gir ingen forverring.
+Seks innredbare rom, resepsjon, frokostkrok, hage og bassengplass. En sesong har fem dager med 12 deler hver: fire om morgenen, fire om ettermiddagen og fire om kvelden. Hver dag har ni enkeltstående hendelser og en historie i tre kapitler. Ingen klokke avslutter dagen. Gjestenes humør utvikler seg likevel når ingen er innlogget (`ambient.php`, kjøres hvert minutt). Dagsfremdrift, valg og oppgaver venter fortsatt på spillerne. Neste del krever valgt løsning, ferdige serviceoppgaver og at alle tilstedeværende er klare. Pause lagres på serveren, og fravær gir ingen forverring.
 
 Innholdet ligger i `content/events.json` (150 selvstendige situasjoner), `stories.json` (20 forgrenede historier, 60 kapitler) og `tasks.json` (60 serviceoppgaver). Serveren trekker en dagsplan og lagrer den. Bare avslørt innhold sendes til nettleseren. Trekk uten tilbakelegging huskes mellom dager og sesonger; prioriteringen favoriserer passende, ubrukte hendelser. Når hele en bank er brukt, begynner et nytt utvalg. Historiekapittel to og tre avhenger av forrige valg. Hotellavisen viser faktiske beslutninger og historiens avslutning.
 
