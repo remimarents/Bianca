@@ -110,7 +110,7 @@ const hotelAudio=(()=>{
   if(!bed)return;
   bed.source.stop();bed.source.disconnect();bed.filter.disconnect();bed.gain.disconnect();bed=null;
  }
- let rotaryRing=null,ringingPhone=null;
+ let rotaryRing=null,ringingPhone=null,lastRing=0;
  function makeRotaryRing(){
   const rate=ctx.sampleRate;
   const buffer=ctx.createBuffer(1,Math.ceil(rate*3.25),rate);
@@ -141,14 +141,16 @@ const hotelAudio=(()=>{
  }
  function syncPhone(s){
   const wanted=s.phase==='day'&&!s.paused&&s.tasks.some(pendingPhone);
-  if(!wanted||document.hidden||ctx?.state!=='running'){silencePhone();return;}
+  if(!wanted||document.hidden||ctx?.state!=='running'){silencePhone();if(!wanted)lastRing=0;return;}
   if(ringingPhone)return;
+  // Four rings, then quiet; ring again every 40 seconds until someone answers.
+  const nowMs=Date.now();if(lastRing&&nowMs-lastRing<40000)return;lastRing=nowMs;
   rotaryRing??=makeRotaryRing();
   const source=ctx.createBufferSource(),gain=ctx.createGain();
   source.buffer=rotaryRing;source.loop=true;gain.gain.value=.9;
   source.connect(gain);gain.connect(master);
-  source.onended=()=>{source.disconnect();gain.disconnect();};
-  ringingPhone={source,gain};source.start();
+  source.onended=()=>{source.disconnect();gain.disconnect();if(ringingPhone?.source===source)ringingPhone=null;};
+  ringingPhone={source,gain};source.start();source.stop(ctx.currentTime+13);
  }
  function ring(){
   if(!pendingBell || !ctx || ctx.state!=='running' || document.hidden)return;
