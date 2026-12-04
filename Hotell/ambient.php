@@ -5,7 +5,8 @@ declare(strict_types=1);
  * Ambient life: the hotel keeps breathing while nobody is logged in.
  * Guest mood drifts here, and guest letters and booking requests arrive on their
  * authored timers (unless paused). Days, events, tasks, decisions, pause and player
- * readiness are never changed by this function; those still wait for players.
+ * readiness are never changed by this function. Guests can ring reception (a phone task that
+ * players must answer), but never decide or solve anything for them.
  */
 const AMBIENT_STEP_SECONDS = 60;
 const AMBIENT_MAX_STEPS = 30; // at most 30 minutes of catch-up per run
@@ -24,6 +25,8 @@ function ambientTick(array &$s, int $now): int {
     if (empty($s['paused']) && isset($s['guestMail'])) {
         updateGuestMail($s, $now);
     }
+    // Guests may ring reception on their own during the day.
+    ambientCall($s, $now);
     $m = $s['metrics'];
     $target = max(20, min(90,
         50 + intdiv(($m['joy'] ?? 50) - 50, 2) + intdiv(($m['cleanliness'] ?? 50) - 50, 4)
@@ -44,4 +47,45 @@ function ambientTick(array &$s, int $now): int {
         $s['rev']++; // clients reload instead of acting on a stale revision
     }
     return $steps;
+}
+
+/**
+ * A guest rings reception on their own. This becomes an ordinary phone task, so players
+ * answer it and solve it with the existing choices. At most one unanswered call, and at most
+ * one new call per hour. Returns true when a call was created.
+ */
+const AMBIENT_CALL_GAP_SECONDS = 3600;
+function ambientCall(array &$s, int $now, int $odds = 10): bool {
+    if (($s['phase'] ?? '') !== 'day' || !empty($s['paused']) || empty($s['guests']) || empty($s['players'])) {
+        return false;
+    }
+    if (($s['ambientCallAt'] ?? 0) > $now - AMBIENT_CALL_GAP_SECONDS) {
+        return false;
+    }
+    foreach ($s['tasks'] ?? [] as $t) {
+        if (pendingCall($t)) {
+            return false;
+        }
+    }
+    if (random_int(1, $odds) !== 1) {
+        return false;
+    }
+    $t = drawContent($s, 'tasks', $s['event']['category'] ?? null);
+    $t['sourceId'] = $t['id'];
+    $t['id'] = token();
+    $t['done'] = false;
+    $t['owner'] = null;
+    $t['ambient'] = true;
+    $team = present($s, $now) ?: array_column($s['players'], 'id');
+    $guest = $s['guests'][random_int(0, count($s['guests']) - 1)];
+    $t['request'] = [
+        'channel' => 'phone',
+        'guest' => $guest['id'], 'at' => $now,
+        'girl' => $team[random_int(0, count($team) - 1)],
+        'answeredBy' => null,
+    ];
+    $s['tasks'][] = $t;
+    $s['ambientCallAt'] = $now;
+    $s['rev']++;
+    return true;
 }

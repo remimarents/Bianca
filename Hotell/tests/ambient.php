@@ -56,4 +56,26 @@ $q['paused']=true;$q['guests']=[];
 ambientTick($q,$now);ambientTick($q,$now+300);
 check($q['guestMail']['1-1']['stage']===0,'Paused game: no mail progress');
 
+
+// Guests may ring reception during the day, as an ordinary phone task that players answer.
+$c=initial(true);migrateJourney($c,$now);
+foreach($c['players'] as &$pl)$pl['seen']=$now;unset($pl);
+$c['phase']='day';$c['guests']=[['id'=>1,'name'=>'Mia','room'=>1,'mood'=>65]];
+$c['event']=['id'=>'x','category'=>'rom','resolved'=>false,'choices'=>[],'activityStartedAt'=>$now];
+$c['tasks']=[];$c['paused']=false;
+check(ambientCall($c,$now,1)===true,'Guest rings reception');
+check(count($c['tasks'])===1&&pendingCall($c['tasks'][0]),'Call is a pending phone task');
+check($c['tasks'][0]['ambient']===true&&$c['tasks'][0]['request']['guest']===1,'Call comes from a guest');
+check(!ambientCall($c,$now+60,1),'No second call while one is unanswered');
+action($c,'bianca',['action'=>'answerPhone','task'=>$c['tasks'][0]['id']],$now);
+check(!pendingCall($c['tasks'][0])&&$c['tasks'][0]['request']['answeredBy']==='bianca','Players answer the call');
+check(!ambientCall($c,$now+60,1),'Hourly gap respected');
+$solved=$c;$solved['event']['resolved']=true;$solved['proposal']=null;
+check(!sceneComplete($solved),'Scene waits until the call is solved');
+$solved['tasks'][0]['done']=true;check(sceneComplete($solved),'Scene completes once the call is solved');
+$pz=$c;$pz['paused']=true;$pz['ambientCallAt']=0;$pz['tasks']=[];
+check(!ambientCall($pz,$now+7200,1),'Paused game: no calls');
+$pn=$c;$pn['phase']='planning';$pn['tasks']=[];$pn['ambientCallAt']=0;
+check(!ambientCall($pn,$now+7200,1),'Only during the day');
+
 echo "ambient tests ok\n";
