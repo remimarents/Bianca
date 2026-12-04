@@ -47,7 +47,11 @@ try:
    act(0,'propose',kind='event',choice='b')
    act(1,'vote',choice='b')
    d=act(2,'vote',choice='a')
-   for j,t in enumerate(d['state']['tasks']):act(j%3,'task',task=t['id'],choice='b')
+   for j,t in enumerate(d['state']['tasks']):
+    if t.get('request',{}).get('channel')=='phone' and not t['request'].get('answeredBy'):
+     act(0,'answerPhone',task=t['id'])
+    act(j%3,'claimTask',task=t['id'])
+    act(j%3,'task',task=t['id'],choice='b')
    for i in range(3):d=act(i,'next')
   assert d['state']['day']==day
   assert d['state']['phase']==('finished' if day==5 else 'evening')
