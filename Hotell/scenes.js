@@ -247,7 +247,7 @@ let html='';if(s.phase==='day'){
  }
 }
  for(const girl of s.players||[]){
-  if(girl.online||s.duties?.[girl.id]||s.tasks?.some(t=>!t.done&&!t.owner&&t.request?.channel==='visit'&&t.request.girl===girl.id)){const time=s.paused?(s.mailPauseAt??now):now;html+=teamFigure(girl,crewPlan(s,girl.id,time),time);}
+  {const time=s.paused?(s.mailPauseAt??now):now;html+=teamFigure(girl,crewPlan(s,girl.id,time),time);}
  }
  const ringing=s.phase==='day'&&s.tasks?.some(t=>!t.done&&t.request?.channel==='phone'&&!t.request.answeredBy);
  html+=`<g class="desk-phone ${ringing?'ringing':''}" data-depth="488" transform="translate(294 439)"><image x="-15" y="-17" width="30" height="18" href="asset.php?f=crew/telephone.webp"/>${ringing?badge(0,-20,'Det ringer'):''}</g>`;

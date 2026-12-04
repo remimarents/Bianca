@@ -5,7 +5,7 @@ const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=
 // Audio is synthesized locally and starts only after a player gesture.
 const hotelAudio=(()=>{
  let ctx=null,master=null,enabled=true,unlocked=false;const active=new Set();
- async function unlock(){unlocked=true;if(!enabled)return;try{if(!ctx){ctx=new(window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();master.gain.value=.22;master.connect(ctx.destination)}if(ctx.state==='suspended')await ctx.resume();}catch{}}
+ async function unlock(){unlocked=true;if(!enabled)return;try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch{}try{if(!ctx){ctx=new(window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();master.gain.value=.22;master.connect(ctx.destination)}if(ctx.state==='suspended')await ctx.resume();}catch{}}
  function stop(){active.forEach(n=>{try{n.stop()}catch{}});active.clear();}
  function tone(f,t,d,v=.2,type='sine',to=null){const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(v,t+.015);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(master);active.add(o);o.onended=()=>{active.delete(o);o.disconnect();g.disconnect()};o.start(t);o.stop(t+d+.03);}
  function noise(t,d,v=.15){const b=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*d),ctx.sampleRate),data=b.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*(1-i/data.length);const n=ctx.createBufferSource(),g=ctx.createGain(),filter=ctx.createBiquadFilter();n.buffer=b;filter.type='lowpass';filter.frequency.value=1200;g.gain.value=v;n.connect(filter);filter.connect(g);g.connect(master);active.add(n);n.onended=()=>{active.delete(n);n.disconnect();filter.disconnect();g.disconnect()};n.start(t);}
@@ -163,7 +163,7 @@ const hotelAudio=(()=>{
   if(document.hidden){silencePhone();syncVoices(0);stopBed();stop();if(ctx)ctx.suspend();}
   else if(unlocked&&enabled)activateAudio();
  });
- return {play,scene,stop,update,focus,playEvent(kind){if(view==='overview'||view==='auto'||document.querySelector('.scene-actor[data-activity="event"]')?.dataset.place===view)play(kind);}};
+ return {enable:activateAudio,isRunning:()=>ctx?.state==='running',play,scene,stop,update,focus,playEvent(kind){if(view==='overview'||view==='auto'||document.querySelector('.scene-actor[data-activity="event"]')?.dataset.place===view)play(kind);}};
 })();
 const colors={peach:['Fersken','#edc1a3'],mint:['Mynte','#b6d0b8'],lavender:['Lavendel','#c7b8db'],sky:['Himmel','#b2d2dc'],sunshine:['Solgul','#ead49b'],rose:['Rosa','#e2b6c2']};
 const decor={flowers:['Blomster','🌷'],plant:['Grønn plante','🪴'],stars:['Stjerner','⭐'],books:['Bøker','📚'],shell:['Sesongskjell','🐚'],lantern:['Lyslykt','🏮'],butterfly:['Sommerfugl','🦋']};
@@ -249,6 +249,7 @@ function identify(e){
 document.addEventListener('click',identify);
 document.addEventListener('keydown',identify);
 
+document.addEventListener('click',async e=>{if(!e.target.closest('#sound-on'))return;await hotelAudio.enable();toast(hotelAudio.isRunning()?'Lyden er på.':'Lyd kunne ikke startes. Trykk på skjermen igjen.')});
 function toast(text){$('#toast').textContent=text;$('#toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),3300)}
 async function read(){try{const r=await fetch('api.php',{cache:'no-store'});const data=await r.json();if(r.status===401){location.replace('./');return}if(!r.ok||!data.ok)throw Error(data.error||'Kunne ikke hente hotellet.');receive(data);$('#connection').textContent='● Lagret og tilkoblet';}catch(e){$('#connection').textContent='Prøver å koble til igjen …';}}
 let renderedRoutine=-1;
