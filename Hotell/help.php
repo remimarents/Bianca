@@ -25,7 +25,7 @@ body{background:#29443e;color:#fff;font-family:-apple-system,BlinkMacSystemFont,
 <h3>Bytt enhet når du vil</h3>
 <p>Når din Chromebook er koblet til første gang, trenger du vanligvis ikke en ny kode neste gang. Bare åpne hotellet i samme nettleser. Du kan fortsette der du slapp, og iPhone beholder innloggingen. Du trenger ikke logge ut for å bytte mellom dine egne enheter.</p>
 <h3>Hvis koden ikke virker</h3>
-<p>Koden er gyldig i ti minutter og kan brukes én gang. En ny kode erstatter en tidligere ubrukt kode. Hent en ny fra enheten du allerede spiller på, og prøv igjen. Har du mistet tilgangen på alle enhetene dine, ber du Remi om en ny personlig invitasjon.</p>
+<p>Koden er gyldig i ti minutter og kan brukes én gang. En ny kode erstatter en tidligere ubrukt kode. Hent en ny fra enheten du allerede spiller på, og prøv igjen. Er du logget ut på alle enhetene, kan du åpne den personlige invitasjonen igjen. Be Remi om en ny hvis du har mistet den.</p>
 </details>
 <details><summary>Hva er en sesong?</summary>
 <p>En sesong er fem spilledager på hotellet. Hver dag har 12 deler fordelt på morgen, ettermiddag og kveld. Dere møter ni selvstendige hendelser og én historie i tre kapitler. I tillegg følger dere opp praktiske oppgaver. En hel sesong er lagt opp for omtrent 45–60 minutter med lesing, valg, oppgaver og samtaler. Dere bestemmer tempoet og kan bruke kortere eller lengre tid.</p>
