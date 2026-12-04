@@ -237,10 +237,12 @@ function journeyAction(array &$s,string $who,array $in,int $now): bool {
             }
             if(pendingCall($t))fail('Ta telefonen på resepsjonsdisken først.');
             $previous=$t['owner']??null;
-            if($previous&&$previous!==$who&&($s['duties'][$previous]['task']??null)===$t['id'])unset($s['duties'][$previous]);
             if($a==='claimTask'){
+                if(array_key_exists('expectedOwner',$in)&&$in['expectedOwner']!==$previous)fail('En annen spiller har tatt oppgaven.');
+                if($previous&&$previous!==$who&&($s['duties'][$previous]['task']??null)===$t['id'])unset($s['duties'][$previous]);
                 $t['owner']=$who;dispatchGirl($s,$who,$t,$t['visual']??[],$now);return true;
             }
+            if($previous!==$who)fail('Ta ansvar for oppgaven før du velger en løsning.');
             $chosen=null;foreach($t['choices'] as $c)if($c['id']===($in['choice']??''))$chosen=$c;
             if(!$chosen)fail('Velg en løsning på oppgaven.');
             dispatchGirl($s,$who,$t,$chosen['visual']??$t['visual']??[],$now);

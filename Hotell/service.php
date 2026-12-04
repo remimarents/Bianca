@@ -6,17 +6,19 @@ function prepareGuestRequests(array &$s,int $now): void {
     $team=present($s,$now)?:array_column($s['players'],'id');
     foreach($s['tasks'] as $i=>&$t){
         if($t['done'])continue;
+        $channel=($s['encounter']+$i)%2===0?'visit':'phone';
+        $assigned=$team[($s['encounter']+($channel==='phone'?1:0))%count($team)];
         if(isset($t['request'])){
-            if(!$t['owner']&&$t['request']['channel']==='visit'&&!in_array($t['request']['girl'],$team,true)){
-                $t['request']['girl']=$team[0];$t['request']['at']=$now;$s['rev']++;
+            if(!$t['owner']&&empty($t['request']['answeredBy'])&&!in_array($t['request']['girl'],$team,true)){
+                $t['request']['girl']=$assigned;$t['request']['at']=$now;$s['rev']++;
             }
             continue;
         }
         $index=($s['encounter']+$i)%count($s['guests']);
         $t['request']=[
-            'channel'=>($s['encounter']+$i)%2===0?'visit':'phone',
+            'channel'=>$channel,
             'guest'=>$s['guests'][$index]['id'],'at'=>$now,
-            'girl'=>$team[$i%count($team)],
+            'girl'=>$assigned,
             'answeredBy'=>$t['owner']??null
         ];
     }

@@ -110,28 +110,45 @@ const hotelAudio=(()=>{
   if(!bed)return;
   bed.source.stop();bed.source.disconnect();bed.filter.disconnect();bed.gain.disconnect();bed=null;
  }
- let phoneTimer=null, phoneNotes=[];
+ let rotaryRing=null,ringingPhone=null;
+ function makeRotaryRing(){
+  const rate=ctx.sampleRate;
+  const buffer=ctx.createBuffer(1,Math.ceil(rate*3.25),rate);
+  const samples=buffer.getChannelData(0);
+  // A moving clapper strikes two differently tuned metal bells in turn.
+  const modes=[[1,.20,.10],[2.43,.13,.065],[3.68,.065,.045],[5.14,.025,.025]];
+  for(let strike=0;strike<23;strike++){
+   const start=Math.round((strike*.044+(strike%2)*.003)*rate);
+   const pitch=strike%2?1064:868;
+   const force=(strike%2?.89:1)*(strike===0?.72:1);
+   for(const [ratio,level,decay] of modes){
+    const length=Math.ceil(rate*decay*6);
+    for(let i=0;i<length;i++){
+     const t=i/rate,attack=Math.min(1,t/.0015);
+     samples[start+i]+=force*level*attack*Math.exp(-t/decay)*Math.sin(2*Math.PI*pitch*ratio*t);
+    }
+   }
+   for(let i=0;i<rate*.007;i++)samples[start+i]+=.08*(Math.random()*2-1)*Math.exp(-i/(rate*.0013));
+  }
+  return buffer;
+ }
  function silencePhone(){
-  clearInterval(phoneTimer);phoneTimer=null;
-  for(const note of phoneNotes){try{note.stop();}catch{}}
-  phoneNotes=[];
+  if(!ringingPhone)return;
+  const {source,gain}=ringingPhone,t=ctx.currentTime;
+  ringingPhone=null;
+  gain.gain.setTargetAtTime(0,t,.003);
+  source.stop(t+.018);
  }
  function syncPhone(s){
   const wanted=s.phase==='day'&&!s.paused&&s.tasks.some(pendingPhone);
   if(!wanted||document.hidden||ctx?.state!=='running'){silencePhone();return;}
-  if(phoneTimer!==null)return;
-  function pulse(){
-   if(document.hidden||ctx.state!=='running')return;
-   for(const delay of [0,.26]){
-    const t=ctx.currentTime+delay,voice=ctx.createOscillator(),gain=ctx.createGain();
-    voice.type='triangle';voice.frequency.value=560;gain.gain.setValueAtTime(.001,t);
-    gain.gain.exponentialRampToValueAtTime(.47,t+.015);gain.gain.exponentialRampToValueAtTime(.001,t+.20);
-    voice.connect(gain);gain.connect(master);phoneNotes.push(voice);
-    voice.onended=()=>{voice.disconnect();gain.disconnect();phoneNotes=phoneNotes.filter(n=>n!==voice);};
-    voice.start(t);voice.stop(t+.21);
-   }
-  }
-  pulse();phoneTimer=setInterval(pulse,1900);
+  if(ringingPhone)return;
+  rotaryRing??=makeRotaryRing();
+  const source=ctx.createBufferSource(),gain=ctx.createGain();
+  source.buffer=rotaryRing;source.loop=true;gain.gain.value=.9;
+  source.connect(gain);gain.connect(master);
+  source.onended=()=>{source.disconnect();gain.disconnect();};
+  ringingPhone={source,gain};source.start();
  }
  function ring(){
   if(!pendingBell || !ctx || ctx.state!=='running' || document.hidden)return;
@@ -140,7 +157,40 @@ const hotelAudio=(()=>{
   // Inharmonic partials give a struck desk bell its bright attack and long decay.
   tone(1080,t,1.45,.55);tone(2840,t,.71,.21);tone(4250,t,.28,.09);noise(t,.026,.17);
  }
+ function reviewFanfare(t){
+  // A rising arpeggio resolves into a short, warm major chord.
+  [392,493.88,587.33,783.99].forEach((pitch,i)=>{
+   const start=t+i*.13,hold=i===3?.55:.19;
+   tone(pitch,start,hold,.34,'triangle');
+   tone(pitch*2,start,hold*.72,.08);
+  });
+  [392,493.88,587.33].forEach(pitch=>tone(pitch,t+.4,.48,.12));
+ }
+ function coinPayout(t,gain){
+  // Stagger metal impacts and softer rebounds against the payout tray.
+  const count=Math.min(14,4+Math.ceil(Math.log2(gain+1)*2));
+  for(let i=0;i<count;i++){
+   const pitch=1580+Math.random()*720;
+   const level=.22+Math.random()*.12;
+   noise(t,.035,.17);
+   tone(pitch,t,.14,level);
+   tone(pitch*1.63,t,.09,level*.48);
+   tone(pitch*.78,t+.065,.09,level*.48);
+   t+=.045+Math.random()*.06+.06*(i/count)**3;
+  }
+ }
+ let previousRewards=null;
+ function rewardSounds(s){
+  const reviews=s.reviewCounts?Object.values(s.reviewCounts).reduce((sum,n)=>sum+n,0):(s.fiveStarReviews??0);
+  const coins=s.metrics.coins,previous=previousRewards;
+  previousRewards={reviews,coins};
+  if(!previous||!enabled||!unlocked||ctx?.state!=='running'||document.hidden||s.paused)return;
+  const t=ctx.currentTime+.025,newReviews=reviews>previous.reviews;
+  if(newReviews)reviewFanfare(t);
+  if(coins>previous.coins)coinPayout(t+(newReviews?.88:0),coins-previous.coins);
+ }
  function update(s,visual){
+  rewardSounds(s);
   syncPhone(s);
   const day=s.phase==='day', key=[s.season,s.day,s.encounter].join(':');
   const tasks=new Set(day?(s.tasks||[]).filter(t=>!t.done).map(t=>t.id):[]);
@@ -188,6 +238,8 @@ let followTimer;
 for(const event of ['pointerdown','keydown','wheel'])document.addEventListener(event,()=>clearTimeout(followTimer),{passive:true,capture:true});
 function followDuty(id){
  const duty=state.duties?.[me.id];if(!duty||duty.task!==id)return;
+ const actor=document.querySelector('.crew-actor[data-girl="'+me.id+'"]');
+ const arrival=Number(actor?.dataset.arrival)||0;
  followTimer=setTimeout(()=>{
   if(state.duties?.[me.id]?.task!==id||state.paused||$('#dialog').open)return;
   const place=duty.to,scroll=$('.scene-scroll');
@@ -195,7 +247,8 @@ function followDuty(id){
   const column=place.startsWith('room-')?(Number(place.slice(5))-1)%3:0;
   const fraction=place.startsWith('room-')?.21+column*.22:({dining:.52,garden:.84,reception:.31}[place]||.27);
   scroll.scrollTo({left:fraction*$('.hotel').clientWidth-scroll.clientWidth/2,behavior:'instant'});
- },matchMedia('(prefers-reduced-motion: reduce)').matches?0:3900);
+  if(state.tasks.some(t=>t.id===id&&t.owner===me.id&&!t.done))taskDialog(id);
+ },matchMedia('(prefers-reduced-motion: reduce)').matches?0:Math.max(0,arrival*1000-Date.now()-offset));
 }
 async function pickUp(id){
  const task=state.tasks.find(t=>t.id===id);
@@ -278,13 +331,13 @@ function updateLedger(s){
  if($('#dialog').open&&$('.newspaper')&&s.rev!==lastRev)newspaper();
 }
 function guestLetter(m,s){
- return `<h4>Brev fra en gjest</h4>
+ return `<h4>${m.stage===0?'Venter på brev':'Brev fra en gjest'}</h4>
  <p>Dere valgte «${esc(m.decision)}».</p>
  ${m.stage===0?'<p>Et brev kommer to timer etter valget.</p>':`<p>${esc(m.letter)}</p>${m.reputation?'<small>Omdømme +1</small>':''}`}
  ${m.stage===1?'<p>Gjesten har fortalt en venn om oppholdet.</p>':''}
  ${m.stage>=2?`<p>En venn har hørt om ${esc(m.topic)} og spør om å få bestille en natt.</p>`:''}
  ${m.stage===2?`<div class="choices"><button class="primary" data-mail="${esc(m.id)}" data-reply="book" ${s.paused?'disabled':''}>Ta imot bestillingen · ${Math.min(8,999-s.metrics.coins)} mynter i depositum</button>
- <button class="secondary" data-mail="${esc(m.id)}" data-reply="refer" ${s.paused?'disabled':''}>Formidle et rom på nabohotellet · omdømme +${Math.min(2,100-s.metrics.reputation)}</button></div>`:''}
+ <button class="secondary" data-mail="${esc(m.id)}" data-reply="refer" ${s.paused?'disabled':''}>Henvis til nabohotellet · omdømme +${Math.min(2,100-s.metrics.reputation)}</button></div>`:''}
  ${m.stage===3?`<p>${m.reply==='book'?'Rommet er bestilt. Depositum til hotellkassen: '+m.gain+' mynter.':'Nabohotellet tok imot bestillingen. Omdømme +'+m.gain+'.'}</p>`:''}`;
 }
 
@@ -315,7 +368,21 @@ function renderMeters(metrics){
   }
  }
 }
-function render(){if(!state||!me)return;const s=state;$('#active-player').textContent='Du spiller som '+me.name;document.body.dataset.phase=s.phase;$('#hotel-name').textContent=s.hotelName||'Hotellet vårt';document.title=s.hotelName||'Hotellet vårt';$('.brand').setAttribute('aria-label',s.hotelName||'Hotellet vårt');$('#season').textContent=`Sesong ${s.season} · ${s.day?'Dag '+s.day+' av 5':'Før åpning'}`;$('#daydots').innerHTML=[1,2,3,4,5].map(d=>`<i class="day-dot ${d===s.day?'active':d<s.day?'done':''}"></i>`).join('');$('#phase-label').textContent={planning:'PLANLEGG SESONGEN',day:'HOTELLET ER ÅPENT',evening:'KVELD PÅ HOTELLET',finished:'SESONGEN ER FERDIG'}[s.phase];$('#scene-title').textContent={planning:'Hvilket hotell vil dere lage?',day:`${s.hotelName||'Hotellet vårt'} · Dag ${s.day}`,evening:'En ny dag venter.',finished:'Sesongen er ferdig'}[s.phase];
+function renderDayTrack(s){
+ const track=$('#day-track');
+ track.hidden=s.phase==='planning';
+ if(track.hidden)return;
+ const done=s.phase==='day'?s.encounter:12;
+ const segments=$('#day-segments');
+ if(!segments.children.length){
+  for(let i=0;i<12;i++)segments.append(document.createElement('i'));
+ }
+ [...segments.children].forEach((segment,i)=>{segment.className=i<done?'done':i===done?'current':'';});
+ segments.setAttribute('aria-valuenow',done);
+ segments.setAttribute('aria-valuetext',done+' av 12 deler fullført');
+ $('#day-caption').textContent=done===12?'Dagen er ferdig':'Del '+(done+1)+' av 12';
+}
+function render(){if(!state||!me)return;const s=state;$('#active-player').textContent='Du spiller som '+me.name;document.body.dataset.phase=s.phase;$('#hotel-name').textContent=s.hotelName||'Hotellet vårt';document.title=s.hotelName||'Hotellet vårt';$('.brand').setAttribute('aria-label',s.hotelName||'Hotellet vårt');$('#season').textContent=`Sesong ${s.season} · ${s.day?'Dag '+s.day+' av 5':'Før åpning'}`;renderDayTrack(s);$('#phase-label').textContent={planning:'PLANLEGG SESONGEN',day:'HOTELLET ER ÅPENT',evening:'KVELD PÅ HOTELLET',finished:'SESONGEN ER FERDIG'}[s.phase];$('#scene-title').textContent={planning:'Hvilket hotell vil dere lage?',day:`${s.hotelName||'Hotellet vårt'} · Dag ${s.day}`,evening:'En ny dag venter.',finished:'Sesongen er ferdig'}[s.phase];
 const sceneTime=Math.floor((Date.now()+offset)/1000);
 renderedRoutine=window.hotelScenes.sceneClockKey(s,sceneTime);
 window.hotelScenes.update(s,sceneTime);
@@ -340,21 +407,91 @@ function readyHTML(label){const online=state.players.filter(p=>p.online),p=state
 function affordable(e){return state.metrics.coins+(e?.coins||0)>=0}
 function effectText(e){const parts=[];if(e.joy)parts.push(e.joy>0?'Mer gjesteglede':'Noen blir skuffet');if(e.cleanliness)parts.push(e.cleanliness<0?'Mer å rydde':'Lettere renhold');if(e.energy)parts.push(e.energy<0?'Krever overskudd':'Gir pusterom');if(e.coins<0)parts.push(`Bruker ${-e.coins} hotellmynter`);if(e.coins>0)parts.push(`Gir ${e.coins} hotellmynter`);if(e.reputation>0)parts.push('Godt omdømme');if(e.reputation<0)parts.push('Kan svekke omdømmet');return parts.join(' · ')}
 function proposalHTML(){const p=state.proposal,isEvent=p.kind==='event',active=state.players.filter(x=>x.online),choices=isEvent?state.event.choices:[{id:'yes',label:'Ja, la oss prøve'},{id:'no',label:'Ikke denne gangen'}];const disagree=active.every(x=>p.votes[x.id])&&new Set(active.map(x=>p.votes[x.id])).size>1;return `<div class="proposal">${isEvent?'':`<h3>${esc(props[p.kind][0])}</h3>`}<div class="vote-people">${active.map(x=>`<span class="${p.votes[x.id]?'has-voted':''}">${esc(x.name.replace('Test ',''))}: ${p.votes[x.id]?'✓ valgt':'venter'}</span>`).join('')}</div><div class="choices">${choices.map(c=>`<button class="choice ${p.votes[me.id]===c.id?'selected':''}" aria-pressed="${p.votes[me.id]===c.id}" data-vote="${c.id}" ${isEvent&&!affordable(c.effect)?'disabled':''}>${esc(c.label)}${p.votes[me.id]===c.id?' ✓':''}</button>`).join('')}</div><p class="vote-note">${disagree?'Dere valgte forskjellig. Snakk sammen og prøv å bli enige.':p.votes[me.id]?'Ditt valg er lagret. Venter på de andre.':'Velg det du mener passer best.'}</p></div>`}
-function renderWorkbench(){ $('#workbench').innerHTML=state.phase==='day'?`<h2>Hotellet</h2><div class="actions"><button class="choice" data-do="helpOut">Hjelp til</button><button class="choice" data-do="ideas">Foreslå noe</button><button class="choice" data-do="${state.paused?'resume':'pause'}">${state.paused?'Fortsett':'Pause'}</button></div>`:'';}
+function dayClosing(s){
+ if(s.phase!=='day'||s.paused||s.encounter!==11)return null;
+ if(!s.event.resolved||s.proposal)return {label:'Åpne dagens siste fellesvalg',action:'discussion'};
+ const pending=s.tasks.filter(t=>!t.done);
+ const task=pending.find(t=>t.owner===me.id)||pending.find(t=>!t.owner)||pending[0];
+ if(task)return {label:(task.owner&&task.owner!==me.id?playerName(task.owner)+' følger opp':'Fullfør')+' «'+task.title+'»',action:'task',id:task.id};
+ const ready=s.players.find(p=>p.id===me.id)?.ready;
+ return {label:ready?'Venter på de andre spillerne':'Avslutt dagen →',action:'next',ready};
+}
+function advanceClosing(){
+ const step=dayClosing(state);
+ if(!step||step.ready)return;
+ if(step.action==='task')taskDialog(step.id);
+ else if(step.action==='next')send('next');
+ else setSheet(true,'discussion');
+}
+function renderWorkbench(){const closing=dayClosing(state); $('#workbench').innerHTML=state.phase==='day'?`<h2>Hotellet</h2>${closing?'<p>Siste del av dagen</p><button class="primary" data-do="dayClosing" '+(closing.ready?'disabled':'')+'>'+esc(closing.label)+'</button>':''}<div class="actions">${state.tasks.some(t=>t.owner&&!t.done)?'<button class="choice" data-do="tasks">Oppgaver</button>':''}<button class="choice" data-do="helpOut">Hjelp til</button><button class="choice" data-do="ideas">Foreslå noe</button><button class="choice" data-do="${state.paused?'resume':'pause'}">${state.paused?'Fortsett':'Pause'}</button></div>`:'';}
 function taskList(){dialogRoom=null;dialogTask=null;open(`<h2>Oppgaver på hotellet</h2><p>Velg en oppgave. Fortell hverandre hva dere tar ansvar for.</p>${state.tasks.map(t=>`<button class="task-row" data-task="${esc(t.id)}">${t.done?'✓':'○'} ${esc(t.title)}<small>${t.done?'Fulgt opp':t.owner?'Ansvar: '+esc(state.players.find(p=>p.id===t.owner)?.name||'laget'):'Ingen har tatt ansvar ennå'}</small></button>`).join('')}`)}
 function helpOut(){dialogRoom=null;dialogTask=null;const done=state.players.find(p=>p.id===me.id)?.helpedScene===state.event.id;open(`<h2>En liten hjelp underveis</h2><p>Du kan gjøre én ekstra hjelpehandling i hver del av dagen. De større oppgavene finner du under «Oppgaver».</p><div class="choices">${Object.entries({welcome:'🛎 Ønsk velkommen',clean:'🧹 Rydd',serve:'🥐 Server noe godt',garden:'🌷 Stell hagen'}).map(([kind,label])=>`<button class="choice" data-small="${kind}" ${done?'disabled':''}>${label}</button>`).join('')}</div>${done?'<p>Du har allerede hjulpet til i denne delen av dagen.</p>':''}`)}
 function taskDialog(id){visiblePerson=null;dialogRoom=null;dialogTask=id;const t=state.tasks.find(t=>t.id===id);if(!t){close();return}
  if(pendingPhone(t)){open(`<h2>Telefonen ringer</h2><p>${esc(state.guests.find(g=>g.id===t.request.guest)?.name||'En gjest')} ringer resepsjonen.</p><button class="primary" data-go-desk="1">Gå til resepsjonsdisken</button>`);return;}
- open(`<span class="task-label">🔧 Praktisk oppgave</span><h2>${esc(t.title)}</h2><p>${esc(t.text)}</p>${t.request?.answeredBy?`<p>${esc(playerName(t.request.answeredBy))} tok telefonen.</p>`:t.request?.channel==='visit'?`<p>${esc(state.guests.find(g=>g.id===t.request.guest)?.name)} spør ${esc(playerName(t.request.girl))}.</p>`:''}${t.done?`<p class="result">✓ ${esc(t.result)}</p><button class="primary" data-do="closeTask">Tilbake til hotellet</button>`:`<p class="note">${t.owner?'Ansvar: '+esc(state.players.find(p=>p.id===t.owner)?.name||'laget'):'Ingen har tatt ansvar ennå.'}</p><button class="secondary" data-claim-task="${esc(t.id)}">${t.owner&&t.owner!==me.id?'Jeg overtar oppgaven':'Jeg tar denne'}</button><div class="choices">${t.choices.map(c=>`<button class="choice" data-task-answer="${c.id}" data-task-id="${esc(t.id)}" ${state.paused?'disabled':''}>${esc(c.label)}<small>${effectText(c.effect)}</small></button>`).join('')}</div>`}`)}
+ open(`<span class="task-label">🔧 Praktisk oppgave</span><h2>${esc(t.title)}</h2><p>${esc(t.text)}</p>${t.request?.answeredBy?`<p>${esc(playerName(t.request.answeredBy))} tok telefonen.</p>`:t.request?.channel==='visit'?`<p>${esc(state.guests.find(g=>g.id===t.request.guest)?.name)} spør ${esc(playerName(t.request.girl))}.</p>`:''}${t.done?`<p class="result">✓ ${esc(t.result)}</p><button class="primary" data-do="closeTask">Tilbake til hotellet</button>`:`<p class="note">${t.owner?'Ansvar: '+esc(state.players.find(p=>p.id===t.owner)?.name||'laget'):'Ingen har tatt ansvar ennå.'}</p>${t.owner===me.id
+ ? `<p>Hvordan vil du løse oppgaven?</p><div class="choices">${t.choices.map(c=>`<button class="choice" data-task-answer="${c.id}" data-task-id="${esc(t.id)}" ${state.paused?'disabled':''}>${esc(c.label)}<small>${effectText(c.effect)}</small></button>`).join('')}</div>`
+ : `<button class="primary" data-claim-task="${esc(t.id)}" data-owner="${esc(t.owner||'')}" ${state.paused?'disabled':''}>${t.owner?'Jeg overtar oppgaven':'Jeg tar denne'}</button>`}`}`)}
 function roomDialog(id){const first=dialogRoom!==id,focused=document.activeElement?.dataset;dialogTask=null;dialogRoom=id;const r=state.rooms.find(r=>r.id===id);if(first){hotelAudio.focus('room-'+id);setSheet(false);const scroll=$('.scene-scroll');scroll.classList.add('zoomed');scroll.scrollTo({left:(.19+((id-1)%3)*.22)*$('.hotel').clientWidth-scroll.clientWidth/2,behavior:'instant'});}open(`<div class="room-editor"><h2>Rom ${id}</h2><div class="swatches" role="group" aria-label="Romfarge">${Object.entries(colors).map(([k,[label,color]])=>`<button class="swatch ${r.color===k?'selected':''}" style="--swatch:${color}" data-color="${k}" aria-label="${label}" aria-pressed="${r.color===k}">${r.color===k?'✓':''}</button>`).join('')}</div><div class="room-decor-options" role="group" aria-label="Pynt">${['flowers','plant','stars','books',...state.keepsakes].map(k=>`<button class="decor-option ${r.decor===k?'selected':''}" data-decor="${k}" aria-pressed="${r.decor===k}"><span aria-hidden="true">${decor[k][1]}</span><small>${decor[k][0]}</small></button>`).join('')}</div></div>`);document.querySelectorAll('[data-room]').forEach(el=>el.classList.toggle('editing-room',Number(el.dataset.room)===id));if(focused?.color)$(`[data-color="${focused.color}"]`)?.focus({preventScroll:true});else if(focused?.decor)$(`[data-decor="${focused.decor}"]`)?.focus({preventScroll:true});}
 function ideas(){dialogRoom=null;dialogTask=null;open(`<div class="dialog-art">✦</div><h2>Hva skal skje på hotellet?</h2><p>Store valg avgjør dere sammen. ${state.metrics.coins} hotellmynter i kassen.</p><div class="choices">${Object.entries(props).map(([k,[name,text,emoji]])=>`<button class="choice" data-propose="${k}" ${state.proposal||(k==='pool'&&(state.upgrades.includes('pool')||state.metrics.coins<30))?'disabled':''}>${emoji} ${name}${k==='pool'?' · 30 mynter':''}<small>${text}</small></button>`).join('')}</div>`)}
+// Saved editions and letters keep the story titles used when the choices were made.
+const paperStories=new Map([
+ ['Bildene ingen ventet',['Fotoklubben på hotellbesøk','Fotomotiver','Fotoutstillingen','Bildet hotellet fikk']],
+ ['Overraskelsesbesøket',['Bursdag på hotellet','Hvor skal bursdagen feires?','Plass til bursdagsgjestene','En familie til bursdagsfeiringen']],
+ ['Bøkene på hjul',['Bokbussen kom på besøk','Lesestund eller bokjakt','Bokbussens aktiviteter','Neste bibliotekbesøk']],
+ ['Hunden og den stille gjesten',['Hund på hotellet','Plass til hunden','Tilsyn med hunden','Neste besøk med hund']],
+ ['Hotellets markedsbod',['Hotellets markedsbod','Varer og aktiviteter','Samarbeid på markedet','Utstyret etter markedet']],
+ ['Konserten under eika',['Konsert under eika','Plass til publikum','Stoler og dansegulv','Siste sang']],
+ ['Kartet i den gamle boken',['Gjestene fant et gammelt hagekart','Stjernen på kartet','Letingen i hagen','Det gamle hagebildet']],
+ ['Da vinden snudde',['Vindvarsel for hotellet','Hagemøblene og utesamlingen','Samlingen ble flyttet','Sjekk av uteområdet']],
+ ['Sykkelturen som tok en vending',['Sykkeltur for hotellgjestene','Rute og tempo','Gruppene underveis','Neste sykkeltur']],
+ ['Bestemors oppskriftsbok',['En gjest lånte bort en oppskrift','Målene i oppskriften','Prøvesmaking på kjøkkenet','Oppskriften deles']],
+ ['Bassengplanen',['Gjestene ønsket seg basseng','Plass til vannlek','Stell av bassengområdet','Videre planer for vannlek']],
+ ['Teater i salongen',['Barna laget teater','Scene og kostymer','Plass til forestillingen','Spørsmål om en ekstra forestilling']],
+ ['Eplene fra naboen',['Hotellet fikk epler av naboen','Henting av eplene','Epledagen på hotellet','Eplene som ble til overs']],
+ ['Brevet fra en gammel gjest',['En tidligere gjest kom tilbake','Avtalen om gjenbesøk','Hagen før og nå','Gjestens fotografi']],
+ ['Den stille helgen',['En roligere helg på hotellet','Helgens aktiviteter','Arbeidsro i lesekroken','Informasjon til nye gjester']],
+ ['Det lille bryllupet',['Bryllup på hotellet','Bryllupsplanene','Plass til bryllupsgjestene','En gave til brudeparet']],
+ ['Kvelden med stjernene',['Stjernekveld på hotellet','Møtested for stjerneturen','Utsikten til stjernene','Gjesten som kjente stjernehimmelen']],
+ ['Kofferten uten navn',['En koffert sto igjen etter utsjekking','Kofferten i resepsjonen','Hvem eide kofferten?','Merking og oppbevaring av bagasje']],
+ ['Gjenbruksverkstedet',['Gjenbruksverksted på hotellet','Materialer til verkstedet','Utstyr og reparasjoner','Det gjestene laget']],
+ ['Den uventede gruppen',['En gruppe trengte overnatting','Ledige rom','Mat og møteplass','Avskjed med gruppen']]
+]);
+const paperSubjects=new Map([
+ ['Regningen som overrasket','Prisen på piknikkurven'],['Avreise uten stress','Frokost før bussen går'],
+ ['Et ærlig råd','Turråd til en småbarnsfamilie'],['Et ønske om luksus','Velkomstgaver eller bedre senger'],
+ ['Pausen som forsvant','Personalet jobbet gjennom pausen'],['En god idé fra en stille hjelper','En kortere serveringsrute'],
+ ['Et forslag om snarvei','Kontroll av rommene'],['En tjeneste tilbake','Nabohotellet trengte et møtested'],
+ ['En overraskelse som røpes','Ballongene ble oppdaget før festen'],['Et minne å ta med','Barna ville ha med pynten hjem'],
+ ['En liten prioritering','Servietter eller bordpynt'],['Se hva som finnes','Innkjøp av kopper'],['Et tydelig tilbud','Innholdet i piknikpakken'],
+ ['En felles avslutning','Fordelingen av arbeidet'],['En liten takk','Naboen hjalp med en levering'],
+ ['Plass til ulike ønsker','Dansegulv og sitteplasser'],['En sjenert hovedperson','En gjest ønsket en rolig feiring'],
+ ['Avslutt uten hast','Trøtte barn på festen'],['Ta vare på minnene','Hilsener fra gjestene'],
+ ['En uventet regnbue','Regnbue ved utsiktspunktet'],['Et plutselig haglbyge','Hagl før hageleken']
+]);
+function paperTitle(title){
+ const [story,chapter]=String(title||'').split(' · ');
+ const titles=paperStories.get(story);
+ if(!titles)return paperSubjects.get(title)||title;
+ const index=['En ny plan','Planen endrer seg','Det vi tar med videre'].indexOf(chapter);
+ return titles[index+1];
+}
+function paperOutcome(row){
+ let text=(row.outcome||'').trim();
+ if(!text||/^(Dere valgte:|Oppgaven er fulgt opp:)/i.test(text))return '';
+ if(text.replace(/\.$/,'')===row.choice)return '';
+ text=text.replace(/^Planen dere valgte: «[^»]+»\.\s*/,'').replace(/(?:^|(?<=[.!])\s+)[^.!?]*\?$/,'').trim();
+ if(text==='Klubben finner spennende detaljer i slitte møbler og gamle skilt.')return 'Fotoklubben fant motiver i slitte møbler og gamle skilt.';
+ if(text==='Hotellet fortsatte uten å gjennomføre forslaget.')return '';
+ return text;
+}
 function newspaperDecision(row){
  const names={joy:'Trivsel',cleanliness:'Renhold',energy:'Overskudd',coins:'Hotellmynter',reputation:'Omdømme'};
  const changes=Object.entries(row.delta||row.base||{}).map(([key,value])=>
   esc(names[key]||key)+' '+(value>0?'+':'')+esc(value)).join(' · ');
- return `<li><strong>${esc(row.title)}</strong>${row.choice?`<div>Dere valgte «${esc(row.choice)}».</div>`:''}
-  ${row.outcome?`<p>${esc(row.outcome)}</p>`:''}
-  ${changes?`<small>${row.base?'Grunnvirkning':'Endring'} · ${changes}</small>`:''}</li>`;
+ const outcome=paperOutcome(row);
+ return `<li><strong>${esc(paperTitle(row.title))}</strong>${row.choice?`<div>Dere valgte «${esc(row.choice)}».</div>`:''}
+  ${outcome?`<p>${esc(outcome)}</p>`:''}
+  ${changes?`<small>Resultat · ${changes}</small>`:''}</li>`;
 }
 function newspaper(){
  dialogRoom=null;dialogTask=null;visiblePerson=null;
@@ -365,17 +502,16 @@ function newspaper(){
  const otherLetters=letters.filter(m=>!editionIds.has(m.id));
  open(`<div class="newspaper"><span class="eyebrow">HOTELLAVISEN · SESONG ${s.season}</span><h2>${esc(s.hotelName||'Hotellet vårt')}</h2>
  ${!s.newspaper.length&&!letters.length?'<p>Første dagsutgave kommer når spilledagen er ferdig.</p>':''}
- ${otherLetters.map(m=>`<article><span class="eyebrow">SESONG ${esc(m.id.split('-')[0])} · DAG ${esc(m.id.split('-')[1])}</span><h3>${esc(m.title)}</h3>${guestLetter(m,s)}</article>`).join('')}
- ${[...s.newspaper].reverse().map(n=>`<article><span class="eyebrow">DAG ${esc(n.day)}</span><h3>${esc(n.headline)}</h3>
+ ${otherLetters.map(m=>`<article><span class="eyebrow">SESONG ${esc(m.id.split('-')[0])} · DAG ${esc(m.id.split('-')[1])}</span><h3>${esc(paperTitle(m.title))}</h3>${guestLetter(m,s)}</article>`).join('')}
+ ${[...s.newspaper].reverse().map(n=>`<article><span class="eyebrow">DAG ${esc(n.day)}</span><h3>${esc(paperTitle(n.headline))}</h3>
  ${n.ratings?.length?'<h3>Gjestenes omtaler på hotels.com</h3><ul>'+n.ratings.map(r=>'<li>'+esc(r.name)+' · '+esc(r.stars)+' av 5 stjerner</li>').join('')+'</ul>':n.reviewers?.length?'<p>Fem stjerner på hotels.com fra '+n.reviewers.map(esc).join(', ')+'.</p>':''}
- ${n.reactions.map(t=>`<blockquote>«${esc(t)}»</blockquote>`).join('')}
- <h4>Dagens valg og følger</h4><ol>${(n.reports||n.decisions?.map(title=>({title}))||[]).map(newspaperDecision).join('')}</ol>
+ ${n.reactions.filter(t=>t!==n.text).map(t=>`<blockquote>«${esc(t)}»</blockquote>`).join('')}
+ <h4>Dagens valg</h4><ol>${(n.reports||n.decisions?.map(title=>({title}))||[]).map(newspaperDecision).join('')}</ol>
  ${byDay.has(s.season+'-'+n.day)?guestLetter(byDay.get(s.season+'-'+n.day),s):''}</article>`).join('')}
  <h3>Hotellet i tall</h3>
  <p>Sesong ${s.season} · ${seasonProgress(s)} av 60 deler fullført. Hotellet har ${s.metrics.coins} hotellmynter, ${s.fiveStarReviews??0} femstjerners ${s.fiveStarReviews===1?'omtale':'omtaler'} på hotels.com og ${s.metrics.reputation} av 100 i omdømme.</p>
- <p>Ved dagens slutt gir hver gjest én til fem stjerner ut fra hvor fornøyd gjesten er.</p>
+ <h4>Omtaler på hotels.com</h4>
  <p>${[5,4,3,2,1].map(stars=>{const count=s.reviewCounts?.[stars]??(stars===5?s.fiveStarReviews??0:0);return stars+' ★ · '+count+(count===1?' omtale':' omtaler')}).join('<br>')}</p>
- ${s.metrics.energy<50?'<p>Personalet har lite overskudd. En rolig stund gir dem en pause.</p>':''}
  ${s.keepsakes.length?`<p><strong>Pynt dere har samlet</strong><br>${s.keepsakes.map(k=>decor[k][1]+' '+decor[k][0]).join(' · ')}</p>`:''}</div>
  ${s.phase==='finished'?'<div class="choices"><button class="primary" data-do="newSeason">Start en ny sesong →</button></div>':''}`);
 }
@@ -386,15 +522,15 @@ $('#device-button').onclick=()=>{dialogRoom=null;dialogTask=null;open(`<h2>Spill
 async function makeDeviceCode(){const button=$('#make-device-code'),message=$('#device-code-message');button.disabled=true;message.textContent='Henter kode …';try{const r=await fetch('api.php',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'linkDevice'})});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||'Kunne ikke hente kode.');message.innerHTML=`<strong class="device-code">${esc(d.pairing.code)}</strong><span>Gyldig i 10 minutter og kan brukes én gang. Koden gir tilgang som ${esc(me.name)}.</span>`;button.textContent='Hent en ny kode';}catch(e){message.textContent=e.message}finally{button.disabled=false}}
 $('#hotel-mail').onclick=newspaper;
 document.addEventListener('change',e=>{if(e.target.id==='hotel-name-input'){const name=e.target.value.trim();if([...name].length<2){toast('Navnet må ha minst to tegn.');e.target.value=state.hotelName||'Hotellet vårt';}else send('configure',{hotelName:name},'Hotellnavnet er lagret.');}if(e.target.matches('[data-config]'))send('configure',{[e.target.dataset.config]:e.target.value});if(e.target.id==='role-select')send('role',{role:e.target.value},'Rollen din er lagret.')});
-document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!state)return;const d=b.dataset;if(d.mail){await send('answerMail',{mail:d.mail,reply:d.reply});return;}if(b.id==='logout-device'){try{const r=await fetch('api.php',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'logoutDevice'})});if(!r.ok)throw Error('Kunne ikke logge ut. Prøv igjen.');location.replace('./');}catch(error){toast(error.message)}return}if(b.id==='make-device-code'){await makeDeviceCode();return}if(d.goDesk){showReception();return;}if(d.pickUp){await pickUp(d.pickUp);return;}if(d.task){visiblePerson=null;setSheet(false);taskDialog(d.task);}else if(d.claimTask){
- await send('claimTask',{task:d.claimTask});
- if(state.tasks.find(t=>t.id===d.claimTask)?.owner===me.id){
-  close();document.querySelector('[data-pan="overview"]').click();toast(playerName(me.id)+' tar oppgaven.');followDuty(d.claimTask);}
- }else if(d.taskAnswer){await send('task',{task:d.taskId,choice:d.taskAnswer});if(state.tasks.find(t=>t.id===d.taskId)?.done){close();followDuty(d.taskId);}}else if(d.do==='closeTask')close();else if(['pause','resume','next'].includes(d.do))await send(d.do);else if(d.room){hotelAudio.play('door');roomDialog(Number(d.room));}else if(d.color)await send('decorate',{room:dialogRoom,color:d.color},'Fargen er lagret.');else if(d.decor)await send('decorate',{room:dialogRoom,decor:d.decor},'Pynten er på plass.');else if(d.small){await send('small',{kind:d.small},actionNames[d.small]);if($('#dialog').open)helpOut();}else if(d.event)await send('propose',{kind:'event',choice:d.event});else if(d.vote)await send('vote',{choice:d.vote});else if(d.propose){close();await send('propose',{kind:d.propose});setSheet(true)}else if(d.do==='ready')await send('ready');else if(d.do==='tasks')taskList();else if(d.do==='helpOut')helpOut();else if(d.do==='ideas')ideas();else if(d.do==='newspaper')newspaper();else if(d.do==='newSeason'){close();await send('newSeason');}else if(d.zone){if(d.zone==='reception'&&phoneTask()){showReception();return;}const place={food:'dining',expansion:'garden'}[d.zone]||d.zone;hotelAudio.focus(place);const scroll=$('.scene-scroll');scroll.classList.add('zoomed');scroll.scrollTo({left:({dining:.57,reception:.27,garden:.85}[place])*$('.hotel').clientWidth-scroll.clientWidth/2,behavior:'instant'});hotelAudio.play(d.zone==='food'?'clink':d.zone==='garden'?'garden':'door');if(d.zone==='expansion')ideas();else{const info={reception:['🛎️','Resepsjonen','En varm velkomst gjør ventetiden hyggeligere.','welcome'],food:['🥐','Frokostkroken','God mat og litt hjelp gjør gjestene fornøyde.','serve'],garden:['🌷','Hagen','Blomster, frisk luft og en liten pause.','garden']}[d.zone];open(`<div class="dialog-art">${info[0]}</div><h2>${info[1]}</h2>${d.zone==='reception'&&phoneTask()?`<button class="primary pickup" data-pick-up="${esc(phoneTask().id)}"><img src="asset.php?f=crew/telephone.webp" alt="">Ta telefonen</button>`:''}<p>${info[2]}</p><button class="primary" data-small="${info[3]}" ${state.phase!=='day'?'disabled':''}>${{welcome:'Ønsk gjestene velkommen',serve:'Server noe godt',garden:'Stell hagen'}[info[3]]}</button>${state.phase!=='day'?'<p class="note">Åpne hotellet for å ta imot gjester.</p>':''}`)}}});
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!state)return;const d=b.dataset;if(d.do==='dayClosing'){advanceClosing();return;}if(d.mail){await send('answerMail',{mail:d.mail,reply:d.reply});return;}if(b.id==='logout-device'){try{const r=await fetch('api.php',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'logoutDevice'})});if(!r.ok)throw Error('Kunne ikke logge ut. Prøv igjen.');location.replace('./');}catch(error){toast(error.message)}return}if(b.id==='make-device-code'){await makeDeviceCode();return}if(d.goDesk){showReception();return;}if(d.pickUp){await pickUp(d.pickUp);return;}if(d.task){visiblePerson=null;setSheet(false);taskDialog(d.task);}else if(d.claimTask){
+ b.disabled=true;
+ await send('claimTask',{task:d.claimTask,expectedOwner:d.owner||null});
+ if(dialogTask===d.claimTask&&$('#dialog').open)taskDialog(d.claimTask);
+ }else if(d.taskAnswer){b.disabled=true;await send('task',{task:d.taskId,choice:d.taskAnswer});if(state.tasks.find(t=>t.id===d.taskId)?.done){close();followDuty(d.taskId);}else if(dialogTask===d.taskId)taskDialog(d.taskId);}else if(d.do==='closeTask')close();else if(['pause','resume','next'].includes(d.do))await send(d.do);else if(d.room){hotelAudio.play('door');roomDialog(Number(d.room));}else if(d.color)await send('decorate',{room:dialogRoom,color:d.color},'Fargen er lagret.');else if(d.decor)await send('decorate',{room:dialogRoom,decor:d.decor},'Pynten er på plass.');else if(d.small){await send('small',{kind:d.small},actionNames[d.small]);if($('#dialog').open)helpOut();}else if(d.event)await send('propose',{kind:'event',choice:d.event});else if(d.vote)await send('vote',{choice:d.vote});else if(d.propose){close();await send('propose',{kind:d.propose});setSheet(true)}else if(d.do==='ready')await send('ready');else if(d.do==='tasks')taskList();else if(d.do==='helpOut')helpOut();else if(d.do==='ideas')ideas();else if(d.do==='newspaper')newspaper();else if(d.do==='newSeason'){close();await send('newSeason');}else if(d.zone){if(d.zone==='reception'&&phoneTask()){showReception();return;}const place={food:'dining',expansion:'garden'}[d.zone]||d.zone;hotelAudio.focus(place);const scroll=$('.scene-scroll');scroll.classList.add('zoomed');scroll.scrollTo({left:({dining:.57,reception:.27,garden:.85}[place])*$('.hotel').clientWidth-scroll.clientWidth/2,behavior:'instant'});hotelAudio.play(d.zone==='food'?'clink':d.zone==='garden'?'garden':'door');if(d.zone==='expansion')ideas();else{const info={reception:['🛎️','Resepsjonen','En varm velkomst gjør ventetiden hyggeligere.','welcome'],food:['🥐','Frokostkroken','God mat og litt hjelp gjør gjestene fornøyde.','serve'],garden:['🌷','Hagen','Blomster, frisk luft og en liten pause.','garden']}[d.zone];open(`<div class="dialog-art">${info[0]}</div><h2>${info[1]}</h2>${d.zone==='reception'&&phoneTask()?`<button class="primary pickup" data-pick-up="${esc(phoneTask().id)}"><img src="asset.php?f=crew/telephone.webp" alt="">Ta telefonen</button>`:''}<p>${info[2]}</p><button class="primary" data-small="${info[3]}" ${state.phase!=='day'?'disabled':''}>${{welcome:'Ønsk gjestene velkommen',serve:'Server noe godt',garden:'Stell hagen'}[info[3]]}</button>${state.phase!=='day'?'<p class="note">Åpne hotellet for å ta imot gjester.</p>':''}`)}}});
 let sheetOpen=false;
 function setSheet(open,mode='discussion'){sheetOpen=open;$('#game-sheet').dataset.mode=mode;$('#hotel-actions').hidden=open;$('#game-sheet').classList.toggle('collapsed',!open);$('#sheet-toggle').setAttribute('aria-expanded',String(open));$('#sheet-toggle').textContent=open?'Lukk ×':'Meny';$('#event-peek').setAttribute('aria-expanded',String(open));$('#event-peek').hidden=open;if(state)updatePeek();}
 $('#sheet-toggle').onclick=()=>setSheet(!sheetOpen,'menu');
-$('#event-peek').onclick=()=>{if(state.phase==='day'&&!state.paused&&state.event.resolved&&!state.proposal&&state.tasks.every(t=>t.done))send('next');else setSheet(true)};
+$('#event-peek').onclick=()=>{if(dayClosing(state)){advanceClosing();return;}if(state.phase==='day'&&!state.paused&&state.event.resolved&&!state.proposal&&state.tasks.every(t=>t.done))send('next');else setSheet(true)};
 function renderSceneEvent(){
  const marker=$('#scene-event'),s=state;marker.hidden=s.phase!=='day';
  if(s.phase==='day'){
@@ -411,7 +547,14 @@ function renderSceneEvent(){
  }else previousScene=null;
 }
 $('#scene-event').onclick=()=>setSheet(true);
-function updatePeek(){const s=state,day=s.phase==='day'&&!s.paused,pending=day?s.tasks.filter(t=>!t.done):[];$('#task-peek').innerHTML=pending.filter(t=>!t.owner).map(t=>`<button class="task-chip" data-task="${esc(t.id)}"><span aria-hidden="true">🔧</span><span><small>${pendingPhone(t)?'TELEFON I RESEPSJONEN':'OPPGAVE'}</small>${pendingPhone(t)?'Det ringer':esc(t.title)}</span></button>`).join('');const peek=$('#event-peek'),complete=day&&s.event.resolved&&!s.proposal&&!pending.length;peek.hidden=sheetOpen||(day&&s.event.resolved&&!s.proposal&&!complete);peek.classList.toggle('discussion-chip',day&&!complete);peek.textContent=s.paused?'Fortsett →':s.phase==='planning'?'Planlegg hotellet →':s.phase==='evening'?'Dagen er ferdig →':s.phase==='finished'?'Hotellavisen →':complete?(s.players.find(p=>p.id===me.id)?.ready?'✓ Venter på de andre':s.encounter===11?'Avslutt dagen →':'Neste del →'):'💬 '+(s.proposal&&s.proposal.kind!=='event'?props[s.proposal.kind][0]:s.event.title);peek.disabled=!!(complete&&s.players.find(p=>p.id===me.id)?.ready);}
+function updatePeek(){const s=state,day=s.phase==='day'&&!s.paused,pending=day?s.tasks.filter(t=>!t.done):[];$('#task-peek').innerHTML=pending.filter(t=>!t.owner).map(t=>`<button class="task-chip" data-task="${esc(t.id)}"><span aria-hidden="true">🔧</span><span><small>${pendingPhone(t)?'TELEFON I RESEPSJONEN':'OPPGAVE'}</small>${pendingPhone(t)?'Det ringer':esc(t.title)}</span></button>`).join('');const peek=$('#event-peek'),complete=day&&s.event.resolved&&!s.proposal&&!pending.length;peek.hidden=sheetOpen||(day&&s.event.resolved&&!s.proposal&&!complete);peek.classList.toggle('discussion-chip',day&&!complete);peek.textContent=s.paused?'Fortsett →':s.phase==='planning'?'Planlegg hotellet →':s.phase==='evening'?'Dagen er ferdig →':s.phase==='finished'?'Hotellavisen →':complete?(s.players.find(p=>p.id===me.id)?.ready?'✓ Venter på de andre':s.encounter===11?'Avslutt dagen →':'Neste del →'):'💬 '+(s.proposal&&s.proposal.kind!=='event'?props[s.proposal.kind][0]:s.event.title);peek.disabled=!!(complete&&s.players.find(p=>p.id===me.id)?.ready);
+ const closing=dayClosing(s);
+ if(closing){
+  peek.hidden=sheetOpen;
+  peek.textContent=closing.label;
+  peek.disabled=!!closing.ready;
+  peek.classList.remove('discussion-chip');
+ }}
 document.querySelectorAll('[data-pan]').forEach(button=>button.onclick=()=>{hotelAudio.focus(button.dataset.pan);setSheet(false);const scroll=$('.scene-scroll'),hotel=$('.hotel'),overview=button.dataset.pan==='overview';scroll.classList.toggle('zoomed',!overview);const fraction={overview:.5,reception:.25,rooms:.42,garden:.88}[button.dataset.pan];scroll.scrollTo({left:overview?0:hotel.clientWidth*fraction-scroll.clientWidth/2,behavior:'instant'});document.querySelectorAll('[data-pan]').forEach(b=>b.classList.toggle('active',b===button))});
 // For a hand-panned view, use the centre of the visible floor plan.
 const viewport=$('.scene-scroll');

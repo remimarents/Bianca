@@ -80,6 +80,7 @@ function girlImage(id,pose){
 }
 function guestHit(guest,activity,kind){
  if(activity==='walk')return '';
+ if(activity==='leaveTable')return hit('guest',guest.id,guest.name,-30,-111,60,114);
  if(activity==='sleep')return hit('guest',guest.id,guest.name,-74,-40,94,48);
  return hit('guest',guest.id,guest.name,-24,-74,48,78);
 }
@@ -87,12 +88,39 @@ function guestHit(guest,activity,kind){
 function atLobbyScale(place,content){
  return ['reception','desk','phone'].includes(place)?`<g transform="scale(1.58)">${content}</g>`:content;
 }
+const patrolStops=['reception','room-4','room-5','room-6','room-3','room-2','room-1','dining','garden'];
+const landings=[[425,511],[382,329],[425,215]];
+function crewJourney(origin,destination){
+ const points=[origin];
+ const add=p=>{const last=points.at(-1);if(last[0]!==p[0]||last[1]!==p[1])points.push(p);};
+ const garden=p=>p[0]>750;
+ const floor=p=>garden(p)?0:p[1]<270?2:p[1]<415?1:0;
+ if(garden(origin)&&!garden(destination)){add([900,479]);add([885,515]);}
+ const from=floor(origin),to=floor(destination);
+ if(from!==to){
+  const direction=Math.sign(to-from);
+  for(let level=from;level!==to+direction;level+=direction)add(landings[level]);
+ }
+ if(!garden(origin)&&garden(destination)){add([885,515]);add([900,479]);}
+ add(destination);
+ const length=points.reduce((sum,p,i)=>i?sum+Math.hypot(p[0]-points[i-1][0],p[1]-points[i-1][1]):0,0);
+ return {points,duration:Math.ceil(length/32)};
+}
+function travelTime(from,to,id){return crewJourney(deskPoint(from,id),deskPoint(to,id)).duration;}
+const visitDurations=new Map();
 function crewPlan(s,id,now){
  if(s.phase!=='day')return null;
  const duty=s.duties?.[id];
- const task=duty&&(s.tasks||[]).find(t=>t.id===duty.task);
- const end=duty?(duty.finishedAt??duty.at)+12:0;
- if(duty&&((task&&!task.done)||now<end))return duty;
+ const firstVisit=duty?travelTime(duty.from,duty.to,id)+8:0;
+ const returns=duty&&duty.finishedAt>=duty.at+firstVisit;
+ const visit=returns?{...duty,at:duty.finishedAt}:duty;
+ const recorded=visitDurations.get(id);
+ const duration=visit&&recorded?.key===crewKey(visit)?recorded.duration:firstVisit-8;
+ const end=duty?Math.max(visit.at+Math.max(duration,firstVisit-8)+8,(duty.finishedAt??0)+8):0;
+ if(duty&&now<end){
+  // A choice made after the first visit sends her back to carry it out.
+  return visit;
+ }
  const request=(s.tasks||[]).find(t=>!t.done&&!t.owner&&t.request?.girl===id&&
    (t.request.channel==='visit'||!t.request.answeredBy));
  const start=Math.max(s.event?.activityStartedAt??now,end);
@@ -101,23 +129,36 @@ function crewPlan(s,id,now){
   return {to,from:duty?.to||'desk',at:Math.max(start,request.request.at),
    mode:to==='phone'?'ringing':'meeting',kind:'talk',task:request.id};
  }
- const route=['reception','garden','dining'];
- const stops=duty?route.filter(place=>place!==duty.to).concat(duty.to):route;
- const leg=Math.max(0,Math.floor((now-start)/14));
- const index=(leg+(duty?0:Object.keys(homes).indexOf(id)))%stops.length;
- return {mode:'patrol',kind:'talk',to:stops[index],from:leg?stops[(index+stops.length-1)%stops.length]:duty?.to||'desk',at:start+leg*14};
+ const startIndex=patrolStops.indexOf(duty?.to);
+ const offset=startIndex>=0?startIndex+1:Math.max(0,Object.keys(homes).indexOf(id))*3;
+ const stops=patrolStops.map((_,i)=>patrolStops[(i+offset)%patrolStops.length]);
+ let from=duty?.to||'desk',at=start;
+ const first=travelTime(from,stops[0],id)+7;
+ if(now>=at+first){
+  const cycle=stops.reduce((sum,to,i)=>sum+travelTime(stops[(i+stops.length-1)%stops.length],to,id)+7,0);
+  at+=first+Math.floor((now-at-first)/cycle)*cycle;
+  from=stops[0];
+  stops.push(stops.shift());
+ }
+ for(const to of stops){
+  const next=at+travelTime(from,to,id)+7;
+  if(now<next)return {mode:'patrol',kind:'talk',from,to,at};
+  from=to;at=next;
+ }
+
 }
 function sceneClockKey(s,time){
  const now=s.paused?(s.mailPauseAt??time):time;
  return [routineStep(s,now),...(s.players||[]).map(g=>{
   const plan=crewPlan(s,g.id,now);
-  return plan?[plan.mode||plan.kind,plan.to,plan.at,now-plan.at<4].join('/'):'';}
+  return plan?[plan.mode||plan.kind,plan.to,plan.at,now-plan.at<(crewOrigins.get(g.id)?.key===crewKey(plan)?crewOrigins.get(g.id).journey.duration:travelTime(plan.from,plan.to,g.id))].join('/'):'';}
  )].join('|');
 }
 const crewOrigins=new Map();
+function crewKey(duty){return [duty?.at,duty?.to,duty?.mode,duty?.task].join(':');}
 function teamFigure(girl,duty,now){
  const id=girl.id,[x,y]=deskPoint(duty?.to,id);
- const key=[duty?.at,duty?.to,duty?.mode,duty?.task].join(':');
+ const key=crewKey(duty);
  let last=crewOrigins.get(id);
  if(!last||last.key!==key){
   let origin=deskPoint(duty?.from,id);
@@ -126,26 +167,32 @@ function teamFigure(girl,duty,now){
    const matrix=svg.getCTM().inverse().multiply(old.getCTM());
    origin=[matrix.e,matrix.f];
   }
-  last={key,origin};crewOrigins.set(id,last);
+  last={key,origin,journey:crewJourney(origin,[x,y])};crewOrigins.set(id,last);
+  if(duty&&!duty.mode)visitDurations.set(id,{key,duration:last.journey.duration});
  }
  const [ox,oy]=last.origin;
  const pose=taskPoses[duty?.kind]||(duty?.kind==='phone'?'phone':'talk');
  const age=Math.max(0,now-(duty?.at||0));
- const walk=!!duty&&age<4&&(x!==ox||y!==oy)&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const walk=!!duty&&age<last.journey.duration&&(x!==ox||y!==oy)&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
  const name={bianca:'Bianca',leandra:'Leandra',rebecca:'Rebecca'}[id];
  let movement='',figure=girlImage(id,pose);
  if(walk){
-  const between=Math.abs(oy-y)>80,mid=between?410:(ox+x)/2;
-  const points=between?`${ox-x} ${oy-y};${mid-x} ${oy-y};${mid-x} ${oy-y};${mid-x} 0;0 0`:`${ox-x} ${oy-y};0 0`;
-  movement=`<animateTransform attributeName="transform" type="translate" values="${points}" keyTimes="${between?'0;.43;.49;.51;1':'0;1'}" begin="-${age}s" dur="4s" fill="freeze"/>`;
-  if(between)movement+=`<animate attributeName="opacity" values="1;1;0;0;1;1" keyTimes="0;.42;.48;.52;.58;1" begin="-${age}s" dur="4s" fill="freeze"/>`;
-  const remaining=4-age;
-  figure=`<g transform="scale(${x<ox?-1:1} 1)"><set attributeName="display" to="none" begin="${remaining}s" fill="freeze"/>
+  const {points,duration}=last.journey;
+  const path=points.map(([px,py],i)=>(i?'L':'M')+(px-x)+' '+(py-y)).join(' ');
+  movement=`<animateMotion path="${path}" begin="-${age}s" dur="${duration}s" fill="freeze"/>`;
+  const remaining=duration-age;
+  const lengths=points.slice(1).map(([px,py],i)=>Math.hypot(px-points[i][0],py-points[i][1]));
+  const total=lengths.reduce((sum,n)=>sum+n,0);
+  let distance=0;
+  const times=lengths.map(n=>{const t=distance/total;distance+=n;return t;});
+  const directions=lengths.map((_,i)=>points[i+1][0]<points[i][0]?'-1 1':'1 1');
+  const facing=`<animateTransform attributeName="transform" type="scale" calcMode="discrete" values="${directions.concat(directions.at(-1)).join(';')}" keyTimes="${times.concat(1).join(';')}" begin="-${age}s" dur="${duration}s" fill="freeze"/>`;
+  figure=`<g>${facing}<set attributeName="display" to="none" begin="${remaining}s" fill="freeze"/>
    <g>${girlImage(id,'walk1')}<animate attributeName="opacity" values="1;0" calcMode="discrete" dur=".65s" repeatCount="indefinite"/></g>
    <g>${girlImage(id,'walk2')}<animate attributeName="opacity" values="0;1" calcMode="discrete" dur=".65s" repeatCount="indefinite"/></g></g>
    <g display="none"><set attributeName="display" to="inline" begin="${remaining}s" fill="freeze"/>${figure}</g>`;
  }
- return `<g class="crew-actor" data-depth="${y}" data-girl="${id}" data-crew-place="${duty?.to||'desk'}" data-mode="${duty?.mode||'duty'}" data-walking="${walk}" data-pose="${pose}" transform="translate(${x} ${y})"><g>${movement}${atLobbyScale(duty?.to||'desk',figure+hit('girl',id,name,-23,-72,46,84))}${badge(0,8,name)}</g></g>`;
+ return `<g class="crew-actor" data-depth="${y}" data-girl="${id}" data-crew-place="${duty?.to||'desk'}" data-mode="${duty?.mode||'duty'}" data-arrival="${walk?duty.at+last.journey.duration:now}" data-walking="${walk}" data-pose="${pose}" transform="translate(${x} ${y})"><g>${movement}<g transform="scale(1.53)">${figure}${hit('girl',id,name,-23,-72,46,84)}</g>${badge(0,8,name)}</g></g>`;
 }
 
 // Each visit has time to talk, walk away from the chairs and do something elsewhere.
@@ -225,7 +272,7 @@ let html='';if(s.phase==='day'){
    const chair=x===456?538:600;
    const age=routineClock(s,now)%30-18;
    motion=`<animateMotion begin="-${age}s" dur="5s" path="M${chair},515 Q${chair},531 ${x},${y}" fill="freeze"/>`;
-   pose=`<g transform="scale(-1 1)">${frameStrip(outfit+'-walk',164,240,4,49,70,.95)}</g>`;
+   pose=`<g transform="scale(-1.58 1.58)">${frameStrip(outfit+'-walk',164,240,4,49,70,.95)}</g>`;
   }
   html+=`<g class="scene-actor" data-depth="${y}" data-guest="${i}" data-place="${activity.place}" data-activity="${activity.kind}">
    ${motion}${atLobbyScale(activity.place,pose+(visiting?badge(0,-76,'Spørsmål'):calling?badge(0,-76,'Ringer'):'')+guestHit(g,activity.kind,kind))}</g>`;

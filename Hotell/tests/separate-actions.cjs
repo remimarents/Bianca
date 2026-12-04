@@ -24,7 +24,7 @@ await p.locator('[data-event="a"]').click();await p.locator('.vote-people').wait
 assert(!(await state(0)).event.resolved);
 await pages[1].locator('#event-peek').click();await pages[1].locator('[data-vote="a"]').click();assert(!(await state(0)).event.resolved);
 await pages[2].locator('#event-peek').click();await pages[2].locator('[data-vote="b"]').click();await p.waitForFunction(async()=> (await(await fetch('api.php')).json()).state.event.resolved);await p.waitForFunction(()=>document.querySelector('#game-sheet').classList.contains('collapsed'));assert((await state(0)).event.resolved);
-await p.locator('.task-chip').first().click();await p.locator('[data-task-answer="a"]').click();await p.waitForFunction(()=>!document.querySelector('#dialog').open);
+await p.locator('.task-chip').first().click();assert.equal(await p.locator('[data-task-answer]').count(),0);await p.locator('[data-claim-task]').click();await p.locator('[data-task-answer="a"]').click();await p.waitForFunction(()=>!document.querySelector('#dialog').open);
 assert(await p.locator('.task-chip').first().isVisible());await p.screenshot({path:'../hotel-separate-tasks.png'});
 await p.locator('#sheet-toggle').click();assert(await p.locator('#workbench').isVisible());assert(!(await p.locator('#decision').isVisible()));assert.deepEqual(errors,[]);
 console.log('PASS three players: separate task/discussion UI, personal votes, waits for all three, resolves majority, closes resolved choice and completed task, separate menu');

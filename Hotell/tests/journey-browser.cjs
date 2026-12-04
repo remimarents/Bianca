@@ -19,8 +19,8 @@ const p=pages[0];await p.locator('#hotel-name-input').fill('Venninnenes hotell')
 for(const page of pages.slice(1)){await page.locator('[data-do="ready"]').click();}
 await p.locator('[data-event="b"]').waitFor();console.log('PASS iPhone planning, saved name, all three ready');
 await p.locator('[data-event="b"]').click();await pages[1].locator('[data-vote="b"]').click();assert(!(await state(0)).event.resolved);await pages[2].locator('[data-vote="a"]').click();await p.locator('.result').first().waitFor();
-await p.locator('[data-task]').first().click();await p.locator('[data-claim-task]').click();await p.locator('[data-task-answer="b"]').click();await p.locator('[data-do="closeTask"]').click();
-await pages[1].locator('[data-task]').nth(1).click();await pages[1].locator('[data-task-answer="a"]').click();await pages[1].locator('[data-do="closeTask"]').click();
+await p.locator('[data-task]').first().click();await p.locator('[data-claim-task]').click();await p.locator('[data-task-answer="b"]').click();await p.waitForFunction(()=>!document.querySelector('#dialog').open);
+await act(1,'answerPhone',{task:(await state(1)).tasks[1].id});await pages[1].locator('.task-chip').last().click();await pages[1].locator('[data-claim-task]').click();await pages[1].locator('[data-task-answer="a"]').click();await pages[1].waitForFunction(()=>!document.querySelector('#dialog').open);
 for(const page of pages)await page.locator('[data-do="next"]').first().click();
 await p.waitForFunction(()=>document.querySelector('#decision').textContent.includes('Del 2 av 12'));
 await p.locator('[data-do="pause"]').click();await pages[2].getByText('Hotellet har pause',{exact:true}).waitFor();await p.reload();await p.locator('[data-do="resume"]').click();await p.locator('[data-event="b"]').waitFor();assert.equal((await state(0)).encounter,1);

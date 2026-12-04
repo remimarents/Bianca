@@ -310,3 +310,28 @@ body.glass-hotel #dialog .newspaper li small { font-size: 14px; color: #373733; 
   border: 0; background: transparent; box-shadow: none;
 }
 .hotel .reception #queue {display:none;}
+
+#day-track {
+  display:inline-flex; align-items:center; gap:7px; width:max-content;
+  padding:4px 8px; border-radius:8px; background:#253c34;
+  color:#fff6dc; font-size:11px; font-weight:650; line-height:1.2; text-shadow:none;
+}
+#day-track[hidden] {display:none}
+#day-segments {display:grid;grid-template-columns:repeat(12,6px);gap:2px;}
+#day-segments i {height:7px;background:#67776c;border-radius:2px;}
+#day-segments .done {background:#f3c76c;}
+#day-segments .current {background:#fff5d8;outline:1px solid #fff5d8;outline-offset:1px;}
+@media(min-width:980px){
+  .season-line {display:grid;grid-template-columns:max-content auto;justify-content:start;gap:4px 12px;height:auto;}
+  #day-track {grid-row:2;grid-column:1 / -1;}
+  #connection {grid-column:2;grid-row:1;}
+}
+@media(max-width:979px){
+  .season-line {gap:5px;width:auto;left:10px;right:10px;justify-content:flex-start;}
+  #day-track {font-size:10px;padding:3px 5px;gap:4px;}
+  #day-segments {grid-template-columns:repeat(12,4px);}
+  #connection {margin-left:auto;}
+}
+@media(max-width:979px){
+  #day-track {flex:none;white-space:nowrap;}
+}

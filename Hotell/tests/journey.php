@@ -11,11 +11,17 @@ function solve(array &$s,int $n,string $choice='b'){
  if($n>1){check(!$s['event']['resolved'],'Wait for other vote');runAction($s,'leandra',['action'=>'vote','choice'=>$choice]);}
  if($n===3){check(!$s['event']['resolved'],'Third player gets a voice before majority');runAction($s,'rebecca',['action'=>'vote','choice'=>$choice==='a'?'b':'a']);}
  check($s['event']['resolved'],'Event resolves');
- foreach($s['tasks'] as $i=>$t){if(pendingCall($t))runAction($s,'bianca',['action'=>'answerPhone','task'=>$t['id']]);runAction($s,['bianca','leandra','rebecca'][$i%$n],['action'=>'task','task'=>$t['id'],'choice'=>'b']);}
+ foreach($s['tasks'] as $i=>$t){if(pendingCall($t))runAction($s,'bianca',['action'=>'answerPhone','task'=>$t['id']]);$who=['bianca','leandra','rebecca'][$i%$n];runAction($s,$who,['action'=>'claimTask','task'=>$t['id']]);runAction($s,$who,['action'=>'task','task'=>$t['id'],'choice'=>'b']);}
  check(sceneComplete($s),'All work done');
  foreach(array_slice(['bianca','leandra','rebecca'],0,$n) as $who)runAction($s,$who,['action'=>'next']);
  check($s['phase']!=='day'||$s['event']['id']!==$old,'Advance only when all ready');
 }
+$s=fresh(2);openDay($s,2);$id=$s['tasks'][0]['id'];
+$answer=['action'=>'task','task'=>$id,'choice'=>'b'];
+rejects(function()use(&$s,$answer){runAction($s,'bianca',$answer);});
+runAction($s,'bianca',['action'=>'claimTask','task'=>$id]);
+rejects(function()use(&$s,$answer){runAction($s,'leandra',$answer);});
+check(!$s['tasks'][0]['done']&&$s['tasks'][0]['owner']==='bianca','Choice requires ownership');
 // Validate every branch and every playable option, not just counts.
 check(count(library('events'))===150,'150 unique events');check(count(library('stories'))===20,'20 stories');check(count(library('tasks'))===60,'60 service tasks');
 foreach(['events','tasks'] as $kind)foreach(library($kind) as $item){check(count($item['choices'])===2,'Two viable choices');check(($item['choices'][1]['effect']['coins']??0)>=0,'Always an affordable alternative');check(trim($item['text'])!==''&&$item['choices'][0]['label']!==$item['choices'][1]['label'],'Context and distinct choices');}
@@ -27,7 +33,7 @@ foreach([1,2,3] as $n){$s=fresh($n);$s['rooms'][0]['color']='sky';$s['upgrades']
 $s=fresh(3);openDay($s,3);$event=$s['event']['id'];$metrics=$s['metrics'];tick($s,$now+86400*365);check($s['event']['id']===$event&&$s['metrics']===$metrics,'Offline time does not advance or damage hotel');
 runAction($s,'bianca',['action'=>'pause']);rejects(function()use(&$s){runAction($s,'leandra',['action'=>'task','task'=>$s['tasks'][0]['id'],'choice'=>'a']);});tick($s,$now+86400);check($s['paused'],'Pause persists');runAction($s,'rebecca',['action'=>'resume']);check(!$s['paused'],'Resume keeps scene');
 $s=fresh(2);openDay($s,2);runAction($s,'bianca',['action'=>'propose','kind'=>'event','choice'=>'b']);runAction($s,'leandra',['action'=>'vote','choice'=>'a']);check(!$s['event']['resolved'],'Two disagree without forced timeout');runAction($s,'leandra',['action'=>'vote','choice'=>'b']);check($s['event']['resolved'],'Vote can be changed');
-$s=fresh();openDay($s,1);$s['metrics']['coins']=0;foreach($s['tasks'] as $t)runAction($s,'bianca',['action'=>'task','task'=>$t['id'],'choice'=>'b']);runAction($s,'bianca',['action'=>'propose','kind'=>'event','choice'=>'b']);runAction($s,'bianca',['action'=>'next']);check($s['encounter']===1,'Zero coins never deadlock');$stale=$s['tasks'][0]['id'];solve($s,1);rejects(function()use(&$s,$stale){runAction($s,'bianca',['action'=>'task','task'=>$stale,'choice'=>'a']);});
+$s=fresh();openDay($s,1);$s['metrics']['coins']=0;foreach($s['tasks'] as $t){runAction($s,'bianca',['action'=>'claimTask','task'=>$t['id']]);runAction($s,'bianca',['action'=>'task','task'=>$t['id'],'choice'=>'b']);}runAction($s,'bianca',['action'=>'propose','kind'=>'event','choice'=>'b']);runAction($s,'bianca',['action'=>'next']);check($s['encounter']===1,'Zero coins never deadlock');$stale=$s['tasks'][0]['id'];solve($s,1);rejects(function()use(&$s,$stale){runAction($s,'bianca',['action'=>'task','task'=>$stale,'choice'=>'a']);});
 // Branches reflect the actual previous choice and stay unchanged on reload/tick.
 foreach(['a','b'] as $branch){$s=fresh();openDay($s,1);$story=library('stories')[$s['dayStory']];for($i=0;$i<5;$i++)solve($s,1,$branch);check($s['event']['text']===$story['scenes'][1]['branches'][$branch],'Correct follow-up branch');$before=$s['event'];tick($s,$now+10);check($s['event']===$before,'Reload cannot reroll content');}
 // Migration preserves an existing real hotel's resources and room choices.
