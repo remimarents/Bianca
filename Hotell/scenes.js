@@ -48,6 +48,22 @@ function guestActivity(g,i,position){
  if(position===3)return {kind:'walk',place:'garden',at:[792,306]};
  return {kind:position===4?'speak':'listen',place:'dining',at:[position===4?538:600,515]};
 }
+// Norwegian hour of the day for a unix time in seconds.
+function osloHour(now){return Number(new Intl.DateTimeFormat('en-GB',{hour:'numeric',hour12:false,timeZone:'Europe/Oslo'}).format(new Date(now*1000)))%24}
+// Night: sleep. Breakfast and dinner: at the table. Evening: write in the room. Day: garden or writing, staggered per guest.
+// Only two seats per meal: one speaks, one listens. The rest keep to their rooms or the garden.
+function dailyRhythm(g,i,now){
+ const h=osloHour(now);
+ if(h>=22||h<7)return guestActivity(g,i,1);
+ const meal=(h>=7&&h<9)||(h>=17&&h<19);
+ if(meal){
+  if(i===0)return guestActivity(g,i,4);
+  if(i===1)return guestActivity(g,i,5);
+  return guestActivity(g,i,2);
+ }
+ if(h>=19)return i%2?guestActivity(g,i,1):guestActivity(g,i,2);
+ return Math.floor(now/900+i)%2?guestActivity(g,i,2):guestActivity(g,i,3);
+}
 function dailyFigure(kind,body,identity,guest){
  if(kind==='sleep')return `<g class="realistic-character"><image href="asset.php?f=characters/${identity}-sleep.webp" x="-72" y="-35" width="88" height="42" preserveAspectRatio="none"/><animateTransform attributeName="transform" type="scale" values="1 1;1 1.008;1 1" dur="4.8s" repeatCount="indefinite"/></g>`;
  if(kind==='write')return writer(identity);
@@ -149,7 +165,7 @@ function crewPlan(s,id,now){
 }
 function sceneClockKey(s,time){
  const now=s.paused?(s.mailPauseAt??time):time;
- return [routineStep(s,now),...(s.players||[]).map(g=>{
+ return [routineStep(s,now),s.phase==='day'?'':'rhythm:'+Math.floor(now/900)+':'+osloHour(now),...(s.players||[]).map(g=>{
   const plan=crewPlan(s,g.id,now);
   return plan?[plan.mode||plan.kind,plan.to,plan.at,now-plan.at<(crewOrigins.get(g.id)?.key===crewKey(plan)?crewOrigins.get(g.id).journey.duration:travelTime(plan.from,plan.to,g.id))].join('/'):'';}
  )].join('|');
@@ -287,10 +303,16 @@ let html='';if(s.phase==='day'){
  html+=`<g class="scene-extra" data-place="${place}" data-depth="${y}" transform="translate(${x} ${y})">${atLobbyScale(place,window.hotelCharacters.sprite(id,kind)+hit('visitor',id,'Vis status'))}</g>`;});
 
 }else{
+ // Outside the day the hotel keeps its own rhythm: guests sleep, eat, write and walk by the clock, not by player actions.
  for(const [i,g] of (s.guests||[]).entries()){
-  const home=g.room||i+1,[x,y]=roomFloor(home),kind=i%3===1?'write':'sleep';
-  const actor=person(i,kind,g.mood,window.hotelCharacters.outfit(g,s,v,false),g.name);
-  html+=`<g class="scene-actor" data-depth="${y}" data-guest="${i}" data-place="room-${home}" data-activity="${kind}" transform="translate(${x+(kind==='write'?37:9)} ${y-(kind==='sleep'?13:0)})">${dailyFigure(kind,actor,window.hotelCharacters.outfit(g,s,v,false))}${guestHit(g,kind,kind)}</g>`;
+  const activity=dailyRhythm(g,i,now);
+  const outfit=window.hotelCharacters.outfit(g,s,v,false);
+  const seated=activity.kind==='speak'||activity.kind==='listen';
+  const figure=seated
+   ? `<g class="realistic-character" data-character="${outfit}"><image href="asset.php?f=characters/${outfit}-seated.webp" x="-28" y="-84" width="56" height="84" preserveAspectRatio="xMidYMax meet"/></g>`
+   : person(i,activity.kind,g.mood,outfit,g.name);
+  const [x,y]=activity.at;
+  html+=`<g class="scene-actor" data-depth="${y}" data-guest="${i}" data-place="${activity.place}" data-activity="${activity.kind}" transform="translate(${x} ${y})">${atLobbyScale(activity.place,dailyFigure(activity.kind,figure,outfit,g)+guestHit(g,activity.kind,'rest'))}</g>`;
  }
 }
  for(const girl of s.players||[]){
