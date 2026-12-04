@@ -16,7 +16,8 @@ if ($expected === '' || !is_string($given) || !hash_equals($expected, $given)) {
 $now = time();
 $applied = 0;
 transact(function (&$db) use ($now, &$applied) {
-    foreach ($db['hotels'] ?? [] as &$s) {
+    $db['hotels'] ??= [];
+    foreach ($db['hotels'] as &$s) { // by reference on the real array
         $applied += ambientTick($s, $now);
     }
     unset($s);
