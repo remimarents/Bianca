@@ -78,4 +78,21 @@ check(!ambientCall($pz,$now+7200,1),'Paused game: no calls');
 $pn=$c;$pn['phase']='planning';$pn['tasks']=[];$pn['ambientCallAt']=0;
 check(!ambientCall($pn,$now+7200,1),'Only during the day');
 
+
+// Absence has mild consequences: one reputation point per extra day, floored at 20, and it resets when someone returns.
+$a=initial(true);migrateJourney($a,$now);
+foreach($a['players'] as &$pl)$pl['seen']=$now-3*86400;unset($pl);
+$a['metrics']['reputation']=50;
+ambientTick($a,$now);
+ambientTick($a,$now+60);
+check($a['metrics']['reputation']===48,'Three days away costs two reputation (first day is free)');
+ambientTick($a,$now+120);
+check($a['metrics']['reputation']===48,'Absence is charged once per day, not every minute');
+foreach($a['players'] as &$pl)$pl['seen']=$now+120;unset($pl);
+ambientTick($a,$now+180);
+check($a['ambient']['absenceCharged']===0,'Returning players reset the absence count');
+$low=initial(true);migrateJourney($low,$now);foreach($low['players'] as &$pl)$pl['seen']=$now-40*86400;unset($pl);
+$low['metrics']['reputation']=21;ambientTick($low,$now);ambientTick($low,$now+3600);
+check($low['metrics']['reputation']===20,'Reputation never drops below 20');
+
 echo "ambient tests ok\n";

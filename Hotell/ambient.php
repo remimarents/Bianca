@@ -11,6 +11,13 @@ declare(strict_types=1);
 const AMBIENT_STEP_SECONDS = 60;
 const AMBIENT_MAX_STEPS = 30; // at most 30 minutes of catch-up per run
 
+/** Whole days since anyone in the household was last seen. */
+function absenceDays(array $s, int $now): int {
+    $seen = array_column($s['players'] ?? [], 'seen');
+    $last = $seen ? max($seen) : 0;
+    return $last > 0 ? intdiv(max(0, $now - $last), 86400) : 0;
+}
+
 /** Returns the number of drift steps applied. The first call only anchors the clock. */
 function ambientTick(array &$s, int $now): int {
     if (!isset($s['ambient']['at'])) {
@@ -27,9 +34,24 @@ function ambientTick(array &$s, int $now): int {
     }
     // Guests may ring reception on their own during the day.
     ambientCall($s, $now);
+    // Absence has mild consequences: after the first full day without anyone logged in,
+    // guests settle a little lower and reputation drops by 1 per extra day (never below 20).
+    $days = absenceDays($s, $now);
+    if ($days === 0) {
+        $s['ambient']['absenceCharged'] = 0;
+    } else {
+        $due = max(0, $days - 1);
+        $already = $s['ambient']['absenceCharged'] ?? 0;
+        if ($due > $already) {
+            $s['metrics']['reputation'] = max(20, ($s['metrics']['reputation'] ?? 50) - ($due - $already));
+            $s['ambient']['absenceCharged'] = $due;
+            $s['rev']++;
+        }
+    }
     $m = $s['metrics'];
     $target = max(20, min(90,
         50 + intdiv(($m['joy'] ?? 50) - 50, 2) + intdiv(($m['cleanliness'] ?? 50) - 50, 4)
+        - ($days >= 1 ? 10 : 0)
     ));
     $changed = false;
     $s['guests'] ??= [];
