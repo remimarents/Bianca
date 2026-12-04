@@ -19,16 +19,21 @@ def act(i,action,**kw):
   if code==409:continue
   assert code==200,(action,code,r);return r
  raise AssertionError('conflicts')
-clients=[urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar())) for _ in range(3)]
+def browser():return urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+clients=[browser() for _ in range(3)]
+extra_clients=[browser() for _ in range(3)]
+tokens=[]
 try:
  owner('create',qa=True,seconds=12)
  assert req('api.php')[0]==401
  for i,p in enumerate(['bianca','leandra','rebecca']):
   url=owner('invite',player=p)['url'];token=url.split('#invite=')[1]
   assert req('api.php',{'action':'activate','token':token},clients[i])[0]==200
-  assert req('api.php',{'action':'activate','token':token})[0]==401
-  get(i)
- print('PASS: isolated invitation activation, single-use replay rejection, unauthorized rejection')
+  tokens.append(token)
+  assert req('api.php',{'action':'activate','token':token},extra_clients[i])[0]==200
+  assert req('api.php',opener=extra_clients[i])[1]['me']['id']==p
+  assert get(i)['me']['id']==p
+ print('PASS: reusable invitations bind separate browsers to the same player, unauthorized rejection')
  act(0,'decorate',room=1,color='sky');assert get(2)['state']['rooms'][0]['color']=='sky'
  for i in range(3):get(i)
  for i in range(2):assert act(i,'ready')['state']['phase']=='planning'
@@ -62,7 +67,11 @@ try:
  old=d['state']['keepsakes'];r=act(0,'newSeason')['state'];assert r['season']==2 and r['keepsakes']==old and r['rooms'][0]['color']=='sky'
  print('PASS: complete five-day season, newspaper, next season and retained decor')
  # Replace one QA browser only; old browser becomes unauthorized.
- owner('reset',player='bianca');assert req('api.php',opener=clients[0])[0]==401;assert get(1)['state']['season']==2
+ owner('reset',player='bianca')
+ assert req('api.php',opener=clients[0])[0]==401
+ assert req('api.php',opener=extra_clients[0])[0]==401
+ assert req('api.php',{'action':'activate','token':tokens[0]})[0]==401
+ assert get(1)['state']['season']==2
  print('PASS: owner replacement revokes old browser without altering other seats')
 finally:
  owner('delete-qa');print('QA hotel deleted; family hotel untouched')

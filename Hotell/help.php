@@ -14,11 +14,11 @@ body{background:#29443e;color:#fff;font-family:-apple-system,BlinkMacSystemFont,
 <div class="tip"><strong>Dere trenger ikke få til alt første gang.</strong><p>Hver sesong gir dere en ny sjanse til å prøve, oppdage hva som virker og bli flinkere sammen. Et valg som ikke gikk som dere håpet, gir dere noe å lære til neste gang.</p></div>
 <h2>Kom i gang</h2>
 <ol><li><strong>Lag en plan.</strong> Velg hotellnavn, hotellprofil, gjester og hva dere vil prioritere.</li><li><strong>Bli klare sammen.</strong> Alle som er inne på hotellet, trykker «Åpne hotellet» når de er fornøyde med planen.</li><li><strong>Ta vare på hotellet.</strong> Ønsk velkommen, rydd, server frokost eller stell hagen. Les dagens spørsmål og stem på de større valgene.</li><li><strong>Se hvordan det gikk.</strong> Etter fem spilledager leser dere hotellavisen og planlegger neste sesong.</li></ol>
-<p class="short">Du kan også spille på både iPhone og Chromebook. Se det første avsnittet nedenfor. Trykk på overskriftene når dere vil vite mer.</p>
-<details id="iphone-og-chromebook"><summary>Spill på både iPhone og Chromebook</summary>
-<p><strong>Du kan spille på din egen iPhone og din egen Chromebook.</strong> Du får samme karakter og samme hotellfremdrift på iPhone og Chromebook. Du trenger ikke begynne på nytt når du bytter. Navnet øverst i spillet viser hvem du spiller som.</p>
-<h3>Slik kobler du til din Chromebook</h3>
-<ol><li>Åpne hotellet på iPhone der du allerede er innlogget.</li><li>Trykk <strong>«Mine enheter»</strong> inne i spillet, og deretter <strong>«Hent engangskode»</strong>.</li><li>Åpne <strong>biancanoor.no/hotell/</strong> i nettleseren på din Chromebook.</li><li>Velg <strong>«Jeg spiller allerede på en annen enhet»</strong>. Skriv inn koden fra iPhone og trykk <strong>«Koble til min spiller»</strong>.</li><li>Sjekk at navnet øverst er ditt. Nå kan du fortsette på din Chromebook. iPhone beholder også tilgangen.</li></ol>
+<p class="short">Du kan spille på telefon og på laptop eller Chromebook. Se det første avsnittet nedenfor. Trykk på overskriftene når dere vil vite mer.</p>
+<details id="iphone-og-chromebook"><summary>Spill på telefon og datamaskin</summary>
+<p><strong>Åpne din personlige invitasjon på hver enhet du vil spille på.</strong> Du får samme karakter og samme hotellfremdrift på iPhone og Chromebook. Du trenger ikke begynne på nytt når du bytter. Navnet øverst i spillet viser hvem du spiller som.</p>
+<h3>Koble til en annen enhet med engangskode</h3>
+<ol><li>Åpne hotellet på iPhone der du allerede er innlogget.</li><li>Trykk <strong>«Mine enheter»</strong> inne i spillet, og deretter <strong>«Hent engangskode»</strong>.</li><li>Åpne <strong>biancanoor.no/hotell/</strong> i nettleseren på din Chromebook.</li><li>Velg <strong>«Spill på en annen enhet»</strong>. Skriv inn koden fra iPhone og trykk <strong>«Koble til»</strong>.</li><li>Sjekk at navnet øverst er ditt. Nå kan du fortsette på din Chromebook. iPhone beholder også tilgangen.</li></ol>
 <p>Du kan gjøre det samme motsatt vei, fra din Chromebook der du er innlogget til iPhone. Hvis hotellet på hjemskjermen ber om tilgang på nytt, kan du hente en kode i nettleseren der du allerede spiller og skrive den inn der.</p>
 <h3>Hva skjer med valgene mine?</h3>
 <p>Valgene og fremdriften din følger deg på begge enhetene når du er på nett. Alle tre jentene deler hotellet, men du beholder din egen spiller. To åpne enheter gir deg ikke to stemmer. Hvis du endrer stemmen din fra den andre enheten mens avstemningen er åpen, gjelder den sist lagrede stemmen din.</p>
@@ -82,7 +82,7 @@ body{background:#29443e;color:#fff;font-family:-apple-system,BlinkMacSystemFont,
 <details><summary>Lagring, pauser og innlogging</summary>
 <p>Valgene lagres automatisk. Dere spiller på det samme hotellet, og endringene blir synlige hos hverandre.</p>
 <p>Du kan spille alene, sammen med én annen eller alle tre. En spiller som lukker siden, regnes vanligvis som borte etter omtrent 45 sekunder. Da tilpasses kravene til start og avstemninger til dem som er igjen.</p>
-<p>Din personlige invitasjon brukes én gang. Senere åpner du hotellet fra samme nettleser. For å legge til iPhone, Chromebook eller en annen nettleser bruker du engangskoden som forklart i «Spill på både iPhone og Chromebook». Ikke del invitasjon eller kode med andre.</p>
+<p>Din personlige invitasjon kan brukes flere ganger og har ingen utløpsdato. Åpne den på telefonen, laptopen eller Chromebooken for å spille som deg selv. På en enhet der du allerede er logget inn, kan du åpne hotellet direkte. Hold invitasjonen privat.</p>
 <p>Hvis siden mister forbindelsen, vent til den er tilkoblet igjen før du fortsetter. Oppgavene og valgene blir stående til dere er klare til å fortsette.</p>
 </details>
 <?php if(!isset($_GET['embed'])): ?><a class="back" href="./">Til hotellet</a><?php endif; ?>

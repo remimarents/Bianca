@@ -17,5 +17,5 @@ try:
 except urllib.error.HTTPError as e:print('Owner request failed:',e.code);raise SystemExit(1)
 if args.action in ['invite','reset'] and result.get('ok'):
  subprocess.run(['pbcopy'],input=result['result']['url'],text=True,check=True)
- print('Invitation copied to clipboard for',args.player,'— expires after 7 days; not sent.')
+ print('Invitation copied to clipboard for',args.player,'— reusable until replaced; not sent.')
 else:print(json.dumps(result,ensure_ascii=False))

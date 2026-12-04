@@ -22,7 +22,7 @@ Spillfiler (`game.html`, `game.js`, `style.css`, `hotel.jpg` og de tre JSON-bank
 
 `HOTEL_DATA_DIR` og `HOTEL_ASSET_DIR` kan settes ved lokal testing. Produksjon har ingen klientstyrt testmodus. Bare eieren kan opprette et særskilt QA-hotell. Den eldre seconds-parameteren beholdes for bakoverkompatibilitet, men styrer ikke dagene i versjon 2.
 
-Tilgang gis gjennom tilfeldig 256-bit engangsinvitasjon, gyldig i sju dager. Nettleseren får en tilfeldig HttpOnly/Secure/SameSite=Strict-cookie. Serveren lagrer bare hash av invitasjon og nettlesernøkkel. Invitasjoner sendes i URL-fragment, fjernes fra adressefeltet og brukes først etter et eksplisitt aktiveringstrykk. Dette binder en nettleser, ikke en fysisk telefon. Slettede nettleserdata krever ny invitasjon.
+Tilgang gis gjennom en tilfeldig 256-bit personlig invitasjon som kan brukes flere ganger frem til den erstattes eller tilbakekalles. Nettleseren får en tilfeldig HttpOnly/Secure/SameSite=Strict-cookie. Serveren lagrer bare hash av invitasjon og nettlesernøkkel. Invitasjoner sendes i URL-fragment, fjernes fra adressefeltet og brukes først etter et eksplisitt aktiveringstrykk. Dette binder en nettleser, ikke en fysisk telefon. Etter sletting av nettleserdata kan spilleren bruke den samme invitasjonen igjen.
 
 Handlinger krever nøkkel, CSRF-token, revisjon og unik handlings-ID. Fillås og atomisk rename beskytter samtidige lagringer; gamle revisjoner avvises og handlinger dedupliseres. Alle private spillfiler krever autentisering. Ingen service worker mellomlagrer dem.
 
@@ -39,9 +39,9 @@ python3 Hotell/tools/owner.py invite family --player leandra
 python3 Hotell/tools/owner.py invite family --player rebecca
 ```
 
-Invitasjonen kopieres bare til utklippstavlen, ikke terminalen. Ikke åpne en faktisk invitasjon i testnettleser. Ikke send invitasjoner uten konkret beskjed. Opprett dem når de skal overleveres, siden de utløper.
+Invitasjonen kopieres bare til utklippstavlen, ikke terminalen. Ikke åpne en faktisk invitasjon i testnettleser. Ikke send invitasjoner uten konkret beskjed. Opprett en ny invitasjon når den forrige må erstattes.
 
-Ny telefon/nettleser:
+Tilbakekall mistet tilgang og erstatt invitasjonen:
 
 ```sh
 python3 Hotell/tools/owner.py reset family --player bianca
