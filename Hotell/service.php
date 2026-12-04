@@ -6,7 +6,8 @@ function prepareGuestRequests(array &$s,int $now): void {
     $team=present($s,$now)?:array_column($s['players'],'id');
     foreach($s['tasks'] as $i=>&$t){
         if($t['done'])continue;
-        $channel=($s['encounter']+$i)%2===0?'visit':'phone';
+        // Every third part has no call: both guests come to the desk instead, so the phone does not ring every single time.
+        $channel=($s['encounter']+$i)%2===0||$s['encounter']%3===2?'visit':'phone';
         $assigned=$team[($s['encounter']+($channel==='phone'?1:0))%count($team)];
         if(isset($t['request'])){
             if(!$t['owner']&&empty($t['request']['answeredBy'])&&!in_array($t['request']['girl'],$team,true)){

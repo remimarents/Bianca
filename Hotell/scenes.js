@@ -84,7 +84,7 @@ function dailyFigure(kind,body,identity,guest,activity={},now=0){
 // A guest on the phone holds a handset that rings.
 function phoneInHand(){return `<g class="handset" transform="translate(6 -58)"><text font-size="10" text-anchor="middle">📞</text><animateTransform attributeName="transform" type="rotate" values="-12;12;-12" dur=".35s" repeatCount="indefinite" additive="sum"/></g>`;}
 // A short greeting when one of the girls arrives where the guest is.
-function hello(){return `<g class="hello" transform="translate(0 -84)"><rect x="-15" y="-10" width="30" height="13" rx="6.5"/><text text-anchor="middle" y="0">Hei!</text><set attributeName="display" to="none" begin="6s" fill="freeze"/></g>`;}
+function hello(lobby=false){return `<g class="hello" transform="translate(0 -84) scale(${lobby?.65:1})"><rect x="-15" y="-10" width="30" height="13" rx="6.5"/><text text-anchor="middle" y="0">Hei!</text><set attributeName="display" to="none" begin="6s" fill="freeze"/></g>`;}
 // Fade a figure in when it changes floor, instead of popping into place.
 function arrival(previous,[x,y],i){
  const same=previous&&Math.abs(previous[1]-y)<12;
@@ -111,7 +111,9 @@ const taskPoses={garden:'garden',repair:'repair',clean:'clean',meal:'meal',arriv
 function deskPoint(place,id){
  const index=Object.keys(homes).indexOf(id),lane=Math.max(0,index)*30;
  if(place?.startsWith('room-')){const [x,y]=roomFloor(Number(place.slice(5)));return [x+22+lane,y+7];}
- const points={phone:[317,502],garden:[791+lane,367],dining:[474+lane,526],reception:[277+lane,515]};
+ // In the lobby and café the girls are drawn large, so they get well separated spots there.
+ const spread=[[238,517],[355,521],[404,527]][Math.max(0,index)%3],cafe=[[468,526],[512,530],[556,527]][Math.max(0,index)%3];
+ const points={phone:[317,502],garden:[791+lane,367],dining:cafe,reception:spread};
  return points[place]||homes[id]||homes.bianca;
 }
 function badge(x,y,text){
@@ -325,12 +327,14 @@ let html='';
     Object.assign(activity,guestActivity(g,i,left?2:1));
    }
   }
+  // No naps in the middle of the day: that guest takes a garden walk instead.
+  if(!clockRules&&!request&&activity.kind==='sleep'&&osloHour(now)>=9)Object.assign(activity,guestActivity(g,i,3));
   if(g===gardenWalk&&!request&&!clockRules)Object.assign(activity,{kind:'walk',place:'garden',at:[800,323],dx:75});
   if(visiting){
    const recipient=request.request.girl;
    const dest=crewPlan(s,recipient,s.paused?(s.mailPauseAt??now):now)?.to||'desk';
    const [gx,gy]=deskPoint(dest,recipient);
-   Object.assign(activity,{kind:'ask',place:dest==='desk'?'reception':dest,at:[gx+27,gy]});
+   Object.assign(activity,{kind:'ask',place:dest==='desk'?'reception':dest,at:[gx+(gx>380?-40:40),gy+3]});
   }else if(calling){Object.assign(activity,{kind:'calling',place:'room-'+g.room,at:roomFloor(g.room)});}
   const [x,y]=activity.at;
   const previous=origins[i];
@@ -347,7 +351,7 @@ let html='';
   if(previous&&Math.abs(previous[1]-y)>=12&&!leavingPots)motion+='<animate attributeName="opacity" values="0;1" dur=".9s" fill="freeze"/>';
   let pose=dailyFigure(activity.kind,figure,outfit,g,activity,now);
   if(calling)pose+=phoneInHand();
-  if(greeted.has(activity.place)&&!['sleep','walk'].includes(activity.kind)&&!calling&&!visiting)pose+=hello();
+  if(greeted.has(activity.place)&&!['sleep','walk'].includes(activity.kind)&&!calling&&!visiting)pose+=hello(['reception','desk','phone'].includes(activity.place));
   if(activity.kind==='leaveTable'){
    const chair=x===456?538:600;
    const age=routineClock(s,now)%30-18;
@@ -355,7 +359,7 @@ let html='';
    pose=`<g transform="scale(-1.58 1.58)">${frameStrip(outfit+'-walk',164,240,4,49,70,.95)}</g>`;
   }
   html+=`<g class="scene-actor" data-depth="${y}" data-guest="${i}" data-place="${activity.place}" data-activity="${activity.kind}">
-   ${motion}${atLobbyScale(activity.place,pose+(visiting?badge(0,-76,'Spørsmål'):calling?badge(0,-76,'Ringer'):'')+guestHit(g,activity.kind,kind))}</g>`;
+   ${motion}${atLobbyScale(activity.place,pose+guestHit(g,activity.kind,kind))}${visiting||calling?badge(0,['reception','desk','phone'].includes(activity.place)?-124:-80,visiting?'Spørsmål':'Ringer'):''}</g>`;
  });
  const additions=nightNow?[]:[...window.hotelCharacters.extras(s.event,v)];
  if(!nightNow)for(const t of (s.tasks||[])){const tv=t.choices?.find(c=>c.id===t.chosen)?.visual||t.visual||{};for(const id of window.hotelCharacters.extras(t,tv))if(!additions.includes(id))additions.push(id);}
@@ -375,7 +379,7 @@ let html='';
    ? `<g class="realistic-character" data-character="${outfit}"><image href="asset.php?f=characters/${outfit}-seated.webp" x="-28" y="-84" width="56" height="84" preserveAspectRatio="xMidYMax meet"/></g>`
    : person(i,activity.kind,g.mood,outfit,g.name);
   const [x,y]=activity.at;
-  const pose=dailyFigure(activity.kind,figure,outfit,g,activity,now)+(greeted.has(activity.place)&&!['sleep','walk'].includes(activity.kind)?hello():'');
+  const pose=dailyFigure(activity.kind,figure,outfit,g,activity,now)+(greeted.has(activity.place)&&!['sleep','walk'].includes(activity.kind)?hello(['reception','desk','phone'].includes(activity.place)):'');
   html+=`<g class="scene-actor" data-depth="${y}" data-guest="${i}" data-place="${activity.place}" data-activity="${activity.kind}">${arrival(origins[i],[x,y],i)}${atLobbyScale(activity.place,pose+guestHit(g,activity.kind,'rest'))}</g>`;
  }
 }
@@ -385,7 +389,7 @@ let html='';
  const ringing=s.phase==='day'&&s.tasks?.some(t=>!t.done&&t.request?.channel==='phone'&&!t.request.answeredBy);
  // The phone sits on the counter in front of whoever answers it, and its badge stays readable.
  html+=`<g class="desk-phone ${ringing?'ringing':''}" data-depth="488" transform="translate(294 439)"><image x="-20" y="-23" width="40" height="24" href="asset.php?f=crew/telephone.webp"/></g>`;
- if(ringing)html+=`<g class="phone-badge" data-depth="9999" transform="translate(288 409)">${badge(0,0,'Det ringer')}</g>`;
+ if(ringing)html+=`<g class="phone-badge" data-depth="9999" transform="translate(330 428)">${badge(0,0,'Det ringer')}</g>`;
  svg.innerHTML=html;
  // Distant guests pass behind foreground work and furniture.
  const layers=[...svg.children].filter(el=>el.hasAttribute('data-depth'));

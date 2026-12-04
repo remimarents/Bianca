@@ -3178,7 +3178,8 @@ body.glass-hotel :is(#game-sheet, #dialog) {
   width: var(--detail-width);
   height: calc(var(--detail-width) * 0.563);
   top: 43dvh;
-  transform: translateY(var(--focus-offset));
+  /* Never lift the picture so far that empty space shows above the bottom menu (ground floor views). */
+  transform: translateY(max(var(--focus-offset), calc(57dvh - 60px - 100%)));
 }
 #dialog:has(#dialog-body > [data-small]) {
   position: fixed;
@@ -3862,4 +3863,46 @@ body.glass-hotel #dialog .newspaper li small {
   #hotel-actions {
     top: 166px;
   }
+}
+
+/* Playtest round: a waiting chip must stay readable over the bright sky. */
+#hotel-actions .event-peek:disabled {
+  opacity: 1;
+  background: #183c2dd9;
+  color: #fffaf0;
+  border-color: #ffffff55;
+}
+
+/* Laptops and other landscape screens: the whole hotel is visible, and the lobby floor with
+   the girls' name tags always stays above the bottom menu. Narrow side margins show the blurred backdrop. */
+@media (min-width: 701px) and (min-height: 501px) and (min-aspect-ratio: 5/4) {
+  .scene-scroll.zoomed:not(.place-view) .hotel {
+    --hw: min(100vw, calc((100dvh - 70px) * 1.8704));
+    width: var(--hw);
+    height: calc(var(--hw) / 1.77684);
+    left: calc((100vw - var(--hw)) / 2);
+    top: clamp(0px, calc(100dvh - 70px - var(--hw) / 1.77684 * 0.95), 115px);
+  }
+}
+@media (min-width: 701px) {
+  /* Calls, tasks and the shared choice sit under the header, over the roof, not over the guests. */
+  #hotel-actions {
+    top: calc(96px + env(safe-area-inset-top));
+    bottom: auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: min(760px, calc(100% - 40px));
+  }
+  #task-peek { width: auto; }
+  /* The title block gets a soft glass backing so it reads over the roof and trees. */
+  .topbar .brand, .season-line {
+    background: #183c2d73;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-radius: 12px;
+    padding: 4px 10px;
+    width: max-content;
+  }
+  #connection { display: none; }
 }
