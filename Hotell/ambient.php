@@ -3,8 +3,9 @@ declare(strict_types=1);
 
 /**
  * Ambient life: the hotel keeps breathing while nobody is logged in.
- * Only guest mood drifts here. Days, events, tasks, pause, metrics and
- * player readiness are never changed by this function; those still wait for players.
+ * Guest mood drifts here, and guest letters and booking requests arrive on their
+ * authored timers (unless paused). Days, events, tasks, decisions, pause and player
+ * readiness are never changed by this function; those still wait for players.
  */
 const AMBIENT_STEP_SECONDS = 60;
 const AMBIENT_MAX_STEPS = 30; // at most 30 minutes of catch-up per run
@@ -18,6 +19,10 @@ function ambientTick(array &$s, int $now): int {
     $steps = min(AMBIENT_MAX_STEPS, intdiv(max(0, $now - $s['ambient']['at']), AMBIENT_STEP_SECONDS));
     if ($steps === 0) {
         return 0;
+    }
+    // Guest letters and booking requests run on their authored timers, unless the game is paused.
+    if (empty($s['paused']) && isset($s['guestMail'])) {
+        updateGuestMail($s, $now);
     }
     $m = $s['metrics'];
     $target = max(20, min(90,

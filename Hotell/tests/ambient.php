@@ -35,4 +35,25 @@ check($s['day']===$before['day'],'Day untouched');
 $s['guests'][0]['mood']=99;ambientTick($s,$now+86400*400);
 check($s['guests'][0]['mood']<=90,'Mood tends toward target, not runaway');
 
+
+// Guest letters arrive on their authored timers without players.
+$m=initial(true);migrateJourney($m,$now);
+$m['guestMail']=['1-1'=>['id'=>'1-1','title'=>'Test','decision'=>'Valg','letter'=>'Hei','topic'=>'tema','letterAt'=>$now+100,'bookingAt'=>$now+200,'stage'=>0]];
+$m['guests']=[];$rep=$m['metrics']['reputation'];$phase=$m['phase'];
+ambientTick($m,$now);
+ambientTick($m,$now+150);
+check($m['guestMail']['1-1']['stage']===1,'Letter arrives without players');
+check($m['metrics']['reputation']===$rep+1,'Letter gives its authored +1 reputation once');
+ambientTick($m,$now+300);
+check($m['guestMail']['1-1']['stage']===2,'Booking request arrives');
+check($m['metrics']['reputation']===$rep+1,'Booking request does not change reputation');
+check($m['phase']===$phase,'Phase untouched by mail');
+
+// Paused game: mail waits.
+$q=initial(true);migrateJourney($q,$now);
+$q['guestMail']=['1-1'=>['id'=>'1-1','title'=>'Test','decision'=>'Valg','letter'=>'Hei','topic'=>'tema','letterAt'=>$now+100,'bookingAt'=>$now+200,'stage'=>0]];
+$q['paused']=true;$q['guests']=[];
+ambientTick($q,$now);ambientTick($q,$now+300);
+check($q['guestMail']['1-1']['stage']===0,'Paused game: no mail progress');
+
 echo "ambient tests ok\n";
